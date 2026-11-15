@@ -19,6 +19,18 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     google_api_key: str = ""
     max_upload_mb: int = 25
+    groq_model: str = "openai/gpt-oss-120b"
+    gemini_model: str = "gemini-3.1-flash-lite"
+    llm_timeout_s: float = 60.0
+    # retrieval
+    retrieval_top_k: int = 6
+    retrieval_candidates: int = 30
+    min_similarity: float = (
+        0.55  # gate; calibrated on eval/results/retrieval.json (bge-small, synthetic corpus)
+    )
+    context_char_budget: int = 12000
+    exclude_flagged_chunks: bool = True
+    default_daily_question_limit: int = 200
 
 
 @lru_cache

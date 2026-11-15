@@ -1,0 +1,31 @@
+{
+  "in_corpus": [
+    {"q": "How many vacation days do I get each year?", "doc": "leave_policy.md", "contains": "24 working days"},
+    {"q": "Can I roll over holiday days to next year?", "doc": "leave_policy.md", "contains": "carry over up to 5"},
+    {"q": "Do I need a doctor's note when I am ill?", "doc": "leave_policy.md", "contains": "medical certificate"},
+    {"q": "How long is maternity or paternity time off?", "doc": "leave_policy.md", "contains": "16 weeks"},
+    {"q": "How far ahead must I ask for a long holiday?", "doc": "leave_policy.md", "contains": "2 weeks in advance"},
+    {"q": "How many days a week can I work from home?", "doc": "remote_work_policy.md", "contains": "up to 3 days per week"},
+    {"q": "Does the company pay for my home desk setup?", "doc": "remote_work_policy.md", "contains": "400 dollars"},
+    {"q": "Can I work from another country?", "doc": "remote_work_policy.md", "contains": "another country"},
+    {"q": "Who has to approve a 700 dollar purchase?", "doc": "expense_policy.md", "contains": "department head"},
+    {"q": "What is the food budget on business trips?", "doc": "expense_policy.md", "contains": "meal allowance"},
+    {"q": "How soon must I file my reimbursement request?", "doc": "expense_policy.md", "contains": "within 30 days"},
+    {"q": "How long does my login secret need to be?", "doc": "security_policy.md", "contains": "14 characters"},
+    {"q": "What should I do if my work laptop gets stolen?", "doc": "security_policy.md", "contains": "within 2 hours"},
+    {"q": "Where do I send a suspicious email?", "doc": "security_policy.md", "contains": "security@northwind.example"},
+    {"q": "What is the cap on what Harbor Parts can owe us per year in the original contract?", "doc": "supplier_contract_2024.md", "contains": "500,000"},
+    {"q": "How many days do we have to pay Harbor Parts invoices after the 2025 amendment?", "doc": "supplier_contract_2025.md", "contains": "30 days of receipt"},
+    {"q": "How much notice is needed to stop the supplier agreement renewing?", "doc": "supplier_contract_2024.md", "contains": "90 days"}
+  ],
+  "out_of_corpus": [
+    "What is the capital of Australia?",
+    "How do I configure a Kubernetes ingress controller?",
+    "What is the company's revenue forecast for next quarter?",
+    "Who won the football world cup in 2018?",
+    "What is the recipe for chocolate brownies?",
+    "What are the stock option vesting rules?",
+    "How do I reset my cafeteria loyalty card?",
+    "What is the dress code for client meetings?"
+  ]
+}

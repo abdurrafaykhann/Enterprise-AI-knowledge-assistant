@@ -20,6 +20,7 @@ from app.storage import Storage, build_storage
 
 _storage: Storage | None = None
 _embedder: Embedder | None = None
+_llm = None
 
 
 def get_storage() -> Storage:
@@ -51,3 +52,18 @@ def get_actor(
     if membership is None:
         raise HTTPException(401, "Unknown user")
     return Actor(user_id=user_id, org_id=membership.org_id, role=membership.role.value)
+
+
+def get_llm():
+    global _llm
+    if _llm is None:
+        from app.ai.llm import build_llm
+
+        _llm = build_llm()
+    return _llm
+
+
+def get_session_factory():
+    from app.db.session import SessionLocal
+
+    return SessionLocal

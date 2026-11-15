@@ -34,22 +34,29 @@ class LLMClient(Protocol):
 
 @dataclass
 class FakeLLM:
-    """Scripted offline model for tests. Returns queued replies, records every call."""
+    """Scripted offline model for tests.
 
-    replies: list[str] = field(default_factory=lambda: ["fake reply"])
+    Each reply may be a string, an Exception (raised), or a callable(messages) -> str so a test
+    can build an answer from what the model was actually shown. Every call is recorded.
+    """
+
+    replies: list = field(default_factory=lambda: ["fake reply"])
     model_name: str = "fake-llm"
     calls: list[list[ChatMessage]] = field(default_factory=list)
 
-    def _next(self) -> str:
-        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+    def _next(self, messages: list[ChatMessage]) -> str:
+        item = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(item, Exception):
+            raise item
+        return item(messages) if callable(item) else item
 
     def complete(self, messages: list[ChatMessage]) -> LLMResult:
         self.calls.append(messages)
-        return LLMResult(text=self._next(), model=self.model_name)
+        return LLMResult(text=self._next(messages), model=self.model_name)
 
     def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
         self.calls.append(messages)
-        for word in self._next().split(" "):
+        for word in self._next(messages).split(" "):
             yield word + " "
 
 
@@ -57,4 +64,6 @@ def build_llm() -> LLMClient:
     provider = get_settings().llm_provider
     if provider == "fake":
         return FakeLLM()
-    raise NotImplementedError(f"LLM provider '{provider}' arrives in Phase 5 (needs an API key)")
+    from app.ai.providers import build_real_llm  # lazy: keeps httpx out of the offline path
+
+    return build_real_llm()

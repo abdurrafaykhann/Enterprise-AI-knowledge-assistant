@@ -92,8 +92,21 @@ def run_worker(session_factory, ctx):
 
 
 @pytest.fixture
-def client(session_factory, storage):
-    from app.api.deps import get_storage
+def llm():
+    from app.ai.llm import FakeLLM
+
+    return FakeLLM()
+
+
+@pytest.fixture(autouse=True)
+def retrieval_settings(monkeypatch):
+    # the offline hash embedder produces lexical, lower-scale similarities than the real model
+    monkeypatch.setattr(get_settings(), "min_similarity", 0.15)
+
+
+@pytest.fixture
+def client(session_factory, storage, ctx, llm):
+    from app.api.deps import get_embedder, get_llm, get_session_factory, get_storage
     from app.main import app
 
     def _db():
@@ -102,6 +115,9 @@ def client(session_factory, storage):
 
     app.dependency_overrides[get_db] = _db
     app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_embedder] = lambda: ctx.embedder
+    app.dependency_overrides[get_llm] = lambda: llm
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

@@ -4,8 +4,8 @@ Chunks are written in one transaction at the very end, so a document is never ha
 """
 
 import uuid
-from datetime import UTC, datetime
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import structlog
 from sqlalchemy import delete
