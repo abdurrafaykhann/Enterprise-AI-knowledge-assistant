@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.documents import router as documents_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_db
@@ -10,6 +11,7 @@ settings = get_settings()
 configure_logging(settings.app_env)
 
 app = FastAPI(title="Atlas Knowledge Assistant", version="0.1.0")
+app.include_router(documents_router)
 
 
 @app.get("/api/health")

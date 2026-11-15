@@ -176,7 +176,9 @@ class Document(Base):
     )
     created_at: Mapped[datetime] = now()
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    versions: Mapped[list["DocumentVersion"]] = relationship(back_populates="document")
+    versions: Mapped[list["DocumentVersion"]] = relationship(
+        back_populates="document", passive_deletes=True
+    )
 
 
 class DocumentAcl(Base):

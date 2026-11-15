@@ -1,37 +1,14 @@
 """Needs the pgvector Postgres from docker-compose. Skips (loudly, with the reason) if unreachable."""
 
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
 
 BACKEND = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def engine():
-    url = get_settings().test_database_url
-    eng = create_engine(url)
-    try:
-        with eng.connect() as c:
-            c.execute(text("select 1"))
-    except Exception as exc:  # noqa: BLE001
-        pytest.skip(f"test database unreachable: {exc.__class__.__name__}")
-    with eng.begin() as c:
-        c.execute(text("drop schema public cascade; create schema public"))
-        for ext in ("vector", "pg_trgm", "pgcrypto"):
-            c.execute(text(f"create extension if not exists {ext}"))
-    env = {**os.environ, "ALEMBIC_DATABASE_URL": url}
-    subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, env=env, check=True
-    )
-    return eng
 
 
 def test_migrations_create_core_tables(engine):
