@@ -105,5 +105,11 @@ def worker_loop(
 ) -> None:
     log.info("worker_started")
     while True:
-        if not run_one(session_factory, handlers):
-            time.sleep(poll)
+        try:
+            if run_one(session_factory, handlers):
+                continue
+        except Exception as exc:  # noqa: BLE001 - e.g. the database restarted; keep the worker alive
+            log.error("worker_error", error=type(exc).__name__)
+            time.sleep(5)
+            continue
+        time.sleep(poll)

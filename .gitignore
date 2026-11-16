@@ -8,3 +8,6 @@ storage/
 node_modules/
 dist/
 server.log
+e2e-report/
+test-results/
+.e2e-storage/

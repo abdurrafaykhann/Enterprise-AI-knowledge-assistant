@@ -179,3 +179,14 @@ def test_fallback_raises_when_all_fail():
     bad = FakeLLM(replies=[LLMError("down")])
     with pytest.raises(LLMError):
         FallbackLLM([bad, FakeLLM(replies=[LLMError("also down")])]).complete(MSGS)
+
+
+def test_extractive_answerer_rejoins_lines_wrapped_by_pdf_layout():
+    from app.ai.extractive import _sentences
+
+    text = (
+        "Payment Terms\nInvoices are payable within 45 days of receipt. Late payments incur interest at 1\n"
+        "percent per month."
+    )
+    assert "Late payments incur interest at 1 percent per month." in _sentences(text)
+    assert all("Payment Terms" not in x for x in _sentences(text))  # short headings never merge into sentences

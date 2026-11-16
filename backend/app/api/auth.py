@@ -35,7 +35,9 @@ def _me(user: User, org: Organization, role: str, csrf: str) -> dict:
     }
 
 
-@router.post("/login", dependencies=[Depends(limiter("login", 10, 60))])
+@router.post(
+    "/login", dependencies=[Depends(limiter("login", get_settings().login_rate_per_min, 60))]
+)
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     try:
         token, csrf, user, membership = auth.login(

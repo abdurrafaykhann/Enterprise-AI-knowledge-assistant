@@ -1,0 +1,33 @@
+# Render blueprint for the API (one container: API + embedded ingestion worker).
+# NOT deployed or tested on Render; see docs/DEPLOYMENT.md for the steps and the open risks.
+services:
+  - type: web
+    name: atlas-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    plan: starter            # the embedding model + runtime need more than a 512 MB instance
+    disk:                    # uploaded files live on local disk (S3-compatible storage is not implemented)
+      name: atlas-files
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: EMBEDDED_WORKER
+        value: "true"
+      - key: STORAGE_PATH
+        value: /data/files
+      - key: SEED_DEMO
+        value: "true"          # synthetic demo organization only; set false for a real deployment
+      - key: CORS_ORIGINS
+        sync: false            # e.g. https://your-frontend.vercel.app
+      - key: DATABASE_URL      # OWNER role: migrations and the ingestion worker
+        sync: false
+      - key: APP_DATABASE_URL  # restricted atlas_app role: the API (row-level security applies)
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false

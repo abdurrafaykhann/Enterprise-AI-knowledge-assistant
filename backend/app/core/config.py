@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     session_absolute_days: int = 7
     min_password_length: int = 10
     login_max_failures: int = 5
+    login_rate_per_min: int = 10  # per client IP, on top of the per-account lockout
     login_window_minutes: int = 15
     cors_origins: str = "http://localhost:5180"  # comma separated allow-list
     app_database_url: str = ""  # least-privilege role for the API (row-level security applies)

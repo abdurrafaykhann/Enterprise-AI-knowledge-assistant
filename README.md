@@ -1,0 +1,86 @@
+# Atlas: an enterprise knowledge assistant
+
+Ask questions about your company's documents and get answers **with the source for every claim**. If the documents don't say, Atlas tells you so instead of guessing. What you can find depends on what you are allowed to read, and that is enforced inside the database query, not just in the UI.
+
+All demo data is **synthetic** (a fictional company, *Northwind Freight*). No real documents or customer data are included.
+
+![Answer with sources and a highlighted PDF preview](docs/screenshots/03-answer-sources-preview.png)
+
+| Command center | Administration |
+|---|---|
+| ![Command center](docs/screenshots/06-command-center.png) | ![Admin analytics](docs/screenshots/07-admin-analytics.png) |
+
+More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots/04-not-found.png) · [agent](docs/screenshots/09-agent.png) · [system health](docs/screenshots/08-system-health.png) · [dark mode](docs/screenshots/10-dark-answer.png) · [mobile](docs/screenshots/11-mobile.png)
+
+## What it does
+
+- **Knowledge base:** upload PDF, DOCX, TXT, Markdown and CSV into collections; tags, versions, duplicate detection, re-index, delete, visible processing progress and typed failures.
+- **Ingestion pipeline:** type detection from content, text extraction with real PDF page numbers, cleaning, configurable chunking, local embeddings, one-transaction indexing.
+- **Retrieval:** hybrid vector + keyword search fused with RRF, metadata filters, relevance gate that abstains without calling a model.
+- **Grounded answers:** numbered sources, inline citations validated in code, support label (*supported / partly supported / not found / not verified*), streaming.
+- **Source Explorer:** excerpt, relevance details, and a PDF page preview with the cited text highlighted.
+- **Conversations:** history, search, follow-up questions, suggested questions, feedback.
+- **Agent (off by default):** search, summarize, compare, extract with verification, internal reports, and a notification that **only an administrator can approve**. Every call is logged.
+- **Access control:** sessions with CSRF protection, admin/employee roles, collection- and document-level sharing, organization isolation with Postgres row-level security.
+- **Administration:** analytics with accurate numbers, processing errors, audit log, members, limits, retention, system health.
+
+## Status: what is real, what is not
+
+| Area | Status |
+|---|---|
+| Everything above | **Implemented and tested** (163 backend tests, 9 browser end-to-end tests) |
+| Runs with **no credentials** | Yes. Without an AI key it uses an *offline extractive* mode that quotes passages (see limits) |
+| Answers written by a language model (Groq / Gemini) | **Implemented, tested only against mocked HTTP. Needs an API key; never run live here** |
+| Agent planning (the model choosing tools) | **Implemented, tested with a scripted model only. Needs an API key** |
+| Delivering approved notifications | **Needs `AGENT_WEBHOOK_URL`.** Without it approvals are recorded as "not delivered" |
+| Hosted deployment (Supabase / Render / Vercel) | **Not deployed.** Config and instructions provided, untested. Needs your accounts |
+| Local Docker stack | **Verified** |
+| Object storage (S3-compatible) | **Not implemented**; local disk only |
+| OCR for scanned PDFs, `.pptx` / `.xlsx`, SSO, SharePoint/Drive connectors | Out of scope; scanned PDFs are rejected with a clear error |
+| Password reset by email | Not implemented (administrators set initial passwords) |
+
+### Honest limits
+
+- The offline mode only **quotes** and can miss answers that a real model would find (an example is documented in [EXAMPLE_CONVERSATIONS](docs/EXAMPLE_CONVERSATIONS.md)). It cannot summarize or compare well.
+- Retrieval on a small synthetic benchmark: recall@1 = 0.76, recall@3 = 1.00 (17 questions); the relevance gate abstained on 6 of 8 unrelated questions and relied on the model's own "not found" for the rest. Small sample, small embedding model. See `backend/eval/results/retrieval.json`.
+- "Private" is not claimed: when a hosted AI model is configured, questions and retrieved passages are sent to that provider. Encryption at rest depends on your host, not on this app.
+- Rate limits are per process. See [DEPLOYMENT](docs/DEPLOYMENT.md) for the open risks and [FOLLOW_UPS](docs/FOLLOW_UPS.md) for review notes from every phase.
+
+## Run it
+
+Needs Docker Desktop. Everything below is verified.
+
+```bash
+docker compose up -d db                      # PostgreSQL + pgvector on port 5433
+docker compose --profile app up --build      # whole product at http://localhost:8080
+```
+
+Demo accounts (synthetic workspace, password `demo-password`): `amira@northwind.example` (admin), `ben@northwind.example` (employee), `chloe@northwind.example` (employee, can read the Contracts collection).
+
+Try: sign in as **Ben**, ask "How many days a week can I work from home?", open the source. Then ask "What is the liability cap with Harbor Parts?": Ben gets "not found" because he cannot read the contracts. Sign in as **Amira**, share *Contracts* with Ben in the Library, and ask again.
+
+Optional AI: set `GROQ_API_KEY` and/or `GOOGLE_API_KEY` in the environment.
+
+### Develop
+
+```bash
+cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
+EMBEDDED_WORKER=true uv run uvicorn app.main:app --port 8010
+cd frontend && npm install && npm run dev      # http://localhost:5180
+```
+
+### Test
+
+```bash
+cd backend && uv run pytest                    # needs the db container
+cd backend && uv run pytest -m slow            # real embedding model
+cd frontend && npm run e2e                     # real stack in Chrome (resets the scratch DB atlas_test)
+```
+
+## Stack
+
+FastAPI · PostgreSQL + pgvector (HNSW, tsvector, row-level security) · SQLAlchemy/Alembic · local ONNX embeddings (bge-small via fastembed) · Groq/Gemini over plain HTTPS · React + TypeScript + Vite · Playwright · Docker. No LangChain, Redis or separate vector database, on purpose; see [ARCHITECTURE](docs/ARCHITECTURE.md) for why.
+
+## Docs
+
+[Architecture](docs/ARCHITECTURE.md) · [Case study](docs/CASE_STUDY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Example conversations](docs/EXAMPLE_CONVERSATIONS.md) · [Review notes](docs/FOLLOW_UPS.md) · [Original proposal](docs/PROPOSAL.md)

@@ -36,13 +36,35 @@ def _unescape(text: str) -> str:
     return text.replace("&quot;", '"').replace("&lt;", "<")
 
 
+def _looks_like_heading(line: str, nxt: str | None) -> bool:
+    return len(line) <= 40 and line[-1] not in ".!?:;," and (nxt is None or nxt[:1].isupper())
+
+
 def _sentences(text: str) -> list[str]:
+    """Rebuild sentences that PDF layout broke across lines, keeping real headings separate."""
+    lines = [ln.strip().lstrip("#").strip() for ln in text.split("\n")]
+    lines = [ln for ln in lines if ln]
+    blocks: list[str] = []
+    buf: list[str] = []
+    for i, line in enumerate(lines):
+        nxt = lines[i + 1] if i + 1 < len(lines) else None
+        if _looks_like_heading(line, nxt):
+            if buf:
+                blocks.append(" ".join(buf))
+                buf = []
+            blocks.append(line)
+        else:
+            buf.append(line)
+            if line[-1] in ".!?":
+                blocks.append(" ".join(buf))
+                buf = []
+    if buf:
+        blocks.append(" ".join(buf))
     out = []
-    for line in text.split("\n"):
-        line = line.strip().lstrip("#").strip()
-        if not line:
-            continue
-        out.extend(s.strip() for s in re.split(r"(?<=[.!?])\s+", line) if len(s.strip()) >= 15)
+    for block in blocks:
+        out.extend(
+            s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z])", block) if len(s.strip()) >= 15
+        )
     return out
 
 

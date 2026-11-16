@@ -1,6 +1,6 @@
 # Enterprise AI Knowledge Assistant: Architecture Proposal (Phases 1 and 2)
 
-Status: **proposal for review. No application code exists yet.** Working name: *Atlas* (rename freely).
+Status: **this was the Phase 1-2 proposal and has since been implemented (Phases 3-10). The README holds the current, tested status; where they differ, the README wins. Two decisions changed along the way: the frontend uses plain CSS design tokens instead of Tailwind, and object storage (S3-compatible) was not built.** Working name: *Atlas* (rename freely).
 Date: 2026-11-15.
 
 ## 0. How to read the status labels

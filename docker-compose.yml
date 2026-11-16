@@ -15,5 +15,32 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  # `docker compose --profile app up --build` runs the whole product: http://localhost:8080
+  api:
+    profiles: ["app"]
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://atlas:atlas@db:5432/atlas
+      APP_DATABASE_URL: postgresql+psycopg://atlas_app:atlas_app@db:5432/atlas
+      EMBEDDED_WORKER: "true"
+      STORAGE_PATH: /data/files
+      SEED_DEMO: "true"
+      CORS_ORIGINS: http://localhost:8080
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    volumes:
+      - files:/data
+      - models:/models
+  web:
+    profiles: ["app"]
+    build: ./frontend
+    depends_on: [api]
+    ports:
+      - "8080:80"
 volumes:
   pgdata:
+  files:
+  models:
