@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_actor, get_embedder, get_llm, get_session_factory
 from app.core.config import get_settings
 from app.db.session import get_db
+from app.ratelimit import limiter
 from app.retrieval.search import SearchFilters, hybrid_search
 from app.services import chat as chat_svc
 from app.services.documents import Actor, NotFound
@@ -37,7 +38,7 @@ def _sse(event: dict) -> str:
     return f"event: {event['event']}\ndata: {json.dumps(event, default=str)}\n\n"
 
 
-@router.get("/search")
+@router.get("/search", dependencies=[Depends(limiter("search", 90, 60, per="user"))])
 def search(
     q: str = Query(min_length=1, max_length=chat_svc.MAX_QUESTION_CHARS),
     top_k: int = Query(default=8, ge=1, le=30),
@@ -75,7 +76,7 @@ def search(
     ]
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[Depends(limiter("chat", 30, 60, per="user"))])
 def chat(
     body: AskIn,
     actor: Actor = Depends(get_actor),

@@ -1,26 +1,29 @@
-"""Request dependencies.
+"""Request dependencies: authentication, CSRF, shared singletons.
 
-!! TEMPORARY DEV AUTH !!  Real session auth, CSRF and RBAC arrive in Phase 8. Until then the
-actor is read from the X-Dev-User header (a user id), and ONLY when APP_ENV=dev. In any other
-environment every request is rejected, so this shim cannot be deployed by accident.
+Authentication is a server-side session in an HttpOnly cookie. State-changing requests must also
+send the session's CSRF token in `X-CSRF-Token`. A development-only `X-Dev-User` shortcut exists
+for local tooling; it requires BOTH APP_ENV=dev and DEV_AUTH_ENABLED=true and is rejected otherwise.
 """
 
+import hmac
 import uuid
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import auth
 from app.ai.embedder import Embedder, build_embedder
 from app.core.config import get_settings
 from app.db.models import Membership
-from app.db.session import get_db
+from app.db.session import AppSessionLocal, bind_org, get_db
 from app.services.documents import Actor
 from app.storage import Storage, build_storage
 
 _storage: Storage | None = None
 _embedder: Embedder | None = None
 _llm = None
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 def get_storage() -> Storage:
@@ -37,23 +40,6 @@ def get_embedder() -> Embedder:
     return _embedder
 
 
-def get_actor(
-    x_dev_user: str | None = Header(default=None), db: Session = Depends(get_db)
-) -> Actor:
-    if get_settings().app_env != "dev":
-        raise HTTPException(401, "Authentication is not available in this environment yet")
-    try:
-        user_id = uuid.UUID(x_dev_user or "")
-    except ValueError:
-        raise HTTPException(401, "Missing or invalid X-Dev-User header") from None
-    membership = (
-        db.execute(select(Membership).where(Membership.user_id == user_id)).scalars().first()
-    )
-    if membership is None:
-        raise HTTPException(401, "Unknown user")
-    return Actor(user_id=user_id, org_id=membership.org_id, role=membership.role.value)
-
-
 def get_llm():
     global _llm
     if _llm is None:
@@ -64,6 +50,42 @@ def get_llm():
 
 
 def get_session_factory():
-    from app.db.session import SessionLocal
+    return AppSessionLocal
 
-    return SessionLocal
+
+def _dev_actor(db: Session, header: str | None) -> Actor | None:
+    s = get_settings()
+    if not (s.app_env == "dev" and s.dev_auth_enabled and header):
+        return None
+    try:
+        user_id = uuid.UUID(header)
+    except ValueError:
+        return None
+    m = db.execute(select(Membership).where(Membership.user_id == user_id)).scalars().first()
+    return Actor(user_id=user_id, org_id=m.org_id, role=m.role.value) if m else None
+
+
+def get_actor(
+    request: Request,
+    x_dev_user: str | None = Header(default=None),
+    x_csrf_token: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> Actor:
+    found = auth.authenticate(db, request.cookies.get(auth.COOKIE))
+    if found is not None:
+        if request.method not in SAFE_METHODS and not (
+            x_csrf_token and hmac.compare_digest(x_csrf_token, found.session.csrf_token)
+        ):
+            raise HTTPException(403, "Missing or invalid CSRF token")
+        actor = Actor(
+            user_id=found.user.id,
+            org_id=found.membership.org_id,
+            role=found.membership.role.value,
+            session_id=found.session.id,
+        )
+    else:
+        actor = _dev_actor(db, x_dev_user)
+        if actor is None:
+            raise HTTPException(401, "Authentication required")
+    bind_org(db, actor.org_id)  # Postgres row-level security context for this request
+    return actor

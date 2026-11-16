@@ -23,6 +23,7 @@ from app.db.models import (
     MessageSource,
     OrgSettings,
 )
+from app.db.session import bind_org
 from app.retrieval import prompts
 from app.retrieval.access import readable
 from app.retrieval.context import ContextBundle, build_context
@@ -102,6 +103,7 @@ def ask(
     started = time.monotonic()
 
     with session_factory() as db:
+        bind_org(db, actor.org_id)  # row-level security context for this session
         try:
             if conversation_id is None:
                 conv = Conversation(org_id=actor.org_id, user_id=actor.user_id, title=question[:80])

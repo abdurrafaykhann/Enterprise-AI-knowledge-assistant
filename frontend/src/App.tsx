@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { api, getUser, Persona, setUser } from "./api";
+import { api, auth, Me, Persona, setCsrf } from "./api";
 import Agent from "./pages/Agent";
 import Ask from "./pages/Ask";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
+
+const toPersona = (me: Me): Persona => ({
+  id: me.user.id,
+  name: me.user.name,
+  email: me.user.email,
+  role: me.role,
+  org: me.org.name,
+});
 
 export type Session = { persona: Persona; logout: () => void; llmMode: string };
 
@@ -17,14 +25,11 @@ export default function App() {
     (async () => {
       try {
         setLlmMode((await api.health()).llm_mode);
-        const id = getUser();
-        if (id) {
-          const found = (await api.personas()).find((p) => p.id === id);
-          if (found) setPersona(found);
-          else setUser(null);
-        }
+        const me = await auth.me();
+        setCsrf(me.csrf_token);
+        setPersona(toPersona(me));
       } catch {
-        setUser(null);
+        // not signed in
       }
       setReady(true);
     })();
@@ -34,9 +39,9 @@ export default function App() {
   if (!persona)
     return (
       <Login
-        onPick={(p) => {
-          setUser(p.id);
-          setPersona(p);
+        onSignedIn={(me) => {
+          setCsrf(me.csrf_token);
+          setPersona(toPersona(me));
         }}
       />
     );
@@ -44,8 +49,10 @@ export default function App() {
     persona,
     llmMode,
     logout: () => {
-      setUser(null);
-      setPersona(null);
+      auth.logout().finally(() => {
+        setCsrf("");
+        setPersona(null);
+      });
     },
   };
   return (

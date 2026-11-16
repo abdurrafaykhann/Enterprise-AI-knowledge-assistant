@@ -46,16 +46,15 @@ export type StoredMessage = {
 
 export type Persona = { id: string; name: string; email: string; role: string; org: string };
 
-let userId: string | null = localStorage.getItem("atlas.user");
-export const setUser = (id: string | null) => {
-  userId = id;
-  if (id) localStorage.setItem("atlas.user", id);
-  else localStorage.removeItem("atlas.user");
+// Authentication is a server-side session in an HttpOnly cookie (JavaScript cannot read it).
+// The per-session CSRF token is kept in memory only and sent on every request.
+let csrf = "";
+export const setCsrf = (t: string) => {
+  csrf = t;
 };
-export const getUser = () => userId;
 
 const headers = (extra: Record<string, string> = {}) => ({
-  ...(userId ? { "X-Dev-User": userId } : {}),
+  ...(csrf ? { "X-CSRF-Token": csrf } : {}),
   ...extra,
 });
 
@@ -230,9 +229,40 @@ export const agent = {
     ),
 };
 
+export type Me = {
+  user: { id: string; name: string; email: string };
+  org: { id: string; name: string; slug: string };
+  role: "admin" | "employee";
+  csrf_token: string;
+};
+export type Member = { id: string; name: string; email: string; role: string; is_active: boolean };
+export type Grant = { principal_type: "user" | "org"; principal_id: string; name: string; permission: string };
+
+export const auth = {
+  me: () => json<Me>("/api/auth/me"),
+  login: (email: string, password: string) =>
+    json<Me>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  logout: () => json<void>("/api/auth/logout", { method: "POST" }),
+};
+
+export const admin = {
+  members: () => json<Member[]>("/api/org/members"),
+  access: (kind: "collections" | "documents", id: string) =>
+    json<{ restricted?: boolean; grants: Grant[] }>(`/api/${kind}/${id}/access`),
+  setAccess: (
+    kind: "collections" | "documents",
+    id: string,
+    grants: { principal_type: "user" | "org"; principal_id?: string }[],
+    restricted?: boolean,
+  ) =>
+    json<{ restricted?: boolean; grants: Grant[] }>(`/api/${kind}/${id}/access`, {
+      method: "PUT",
+      body: JSON.stringify({ grants, restricted }),
+    }),
+};
+
 export const api = {
   health: () => json<{ llm_mode: "live" | "extractive" | "fake" }>("/api/health"),
-  personas: () => json<Persona[]>("/api/dev/users"),
   suggested: () => json<string[]>("/api/suggested-questions"),
   conversations: (q?: string) =>
     json<{ id: string; title: string; updated_at: string }[]>(

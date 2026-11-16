@@ -86,3 +86,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   .logrow { grid-template-columns: 1fr; }
   .action { flex-direction: column; }
 }
+
+/* login form and access dialog */
+.loginform { display: grid; gap: 12px; margin: 18px 0 8px; }
+.loginform label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.loginform input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+.access-list { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
+.access-list .check { padding: 6px 8px; border-radius: 8px; }
+.access-list .check:hover { background: var(--surface-2); }

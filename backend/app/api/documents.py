@@ -17,6 +17,7 @@ from app.db.models import Chunk, Collection, Document, DocumentVersion, Job
 from app.db.session import get_db
 from app.ingest.chunk import ChunkConfig
 from app.ingest.errors import EmptyFile, FileTooLarge, UnsupportedFileType
+from app.ratelimit import limiter
 from app.services import documents as svc
 from app.services.documents import Actor, NotFound
 from app.storage import Storage
@@ -151,7 +152,7 @@ def list_collections(actor: Actor = Depends(get_actor), db: Session = Depends(ge
     return out
 
 
-@router.post("/documents")
+@router.post("/documents", dependencies=[Depends(limiter("upload", 30, 60, per="user"))])
 async def upload_document(
     response: Response,
     file: UploadFile = File(...),
@@ -349,7 +350,8 @@ def dev_users(db: Session = Depends(get_db)):
     """Persona picker for local development only; 404 outside APP_ENV=dev."""
     from app.db.models import Membership, Organization, User
 
-    if get_settings().app_env != "dev":
+    s = get_settings()
+    if not (s.app_env == "dev" and s.dev_auth_enabled):
         raise HTTPException(404, "not found")
     rows = db.execute(
         select(User, Membership, Organization)

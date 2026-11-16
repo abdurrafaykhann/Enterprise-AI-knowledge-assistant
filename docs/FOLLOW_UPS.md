@@ -1,11 +1,9 @@
 # Follow-ups found in review (tracked per phase)
 
-## For Phase 8 (access control)
-- Duplicate detection is org-wide. Once collection/document ACLs exist, a duplicate hit must only
-  reveal a document the uploader can read; otherwise return a generic "already exists" answer.
-- `get_actor` picks the user's first membership. Real auth must carry the active org in the session.
-- Concurrent identical uploads can both pass the duplicate check (no unique constraint yet).
-- Replace the X-Dev-User shim in `app/api/deps.py`.
+## Phase 8 status
+- DONE: session auth replaces the dev shim (the shim now needs APP_ENV=dev AND DEV_AUTH_ENABLED=true); the active org is carried by the session.
+- N/A: duplicate detection only runs for administrators (who can read everything), so it cannot reveal restricted documents.
+- OPEN: concurrent identical uploads can both pass the duplicate check (no unique constraint yet).
 
 ## Known limits
 - Text files must be UTF-8 to pass type detection (extraction tolerates latin-1).
@@ -32,3 +30,12 @@
 - The only external effect is a notification POST to ONE configured https webhook (AGENT_WEBHOOK_URL); approved actions are recorded as not delivered when none is configured. Never exercised against a live endpoint.
 - Library, Agent and Ask UIs were checked by hand in the browser pane (upload, failure display, tool run); no automated frontend tests yet.
 - Managing knowledge is admin-only; per-collection/document sharing UI is Phase 8.
+
+## Phase 8 review notes
+- Rate limits are in-process (per API worker). With several workers the effective limit multiplies; use a shared store if you scale out.
+- X-Forwarded-For is deliberately not trusted for the client IP; configure the proxy so the direct peer address is correct.
+- Row-level security needs the API to connect as the non-superuser `atlas_app` role (APP_DATABASE_URL). If APP_DATABASE_URL is empty the API uses the owner connection and RLS is bypassed; application-level checks still apply. The demo password for `atlas_app` must be changed for any real deployment.
+- Login lockout is per email address over a time window; an attacker can lock a known account out for that window.
+- A bug found by running the real server (not by the tests): session-level org context was cleared when a connection returned to the pool mid-request. Fixed by re-applying a transaction-local setting at every transaction start, with a regression test.
+- No email flow: members are created by an administrator with an initial password; there is no password reset by email.
+- Sessions use SameSite=Lax cookies plus a CSRF header; the app assumes it is served from one origin (the Vite proxy in dev).

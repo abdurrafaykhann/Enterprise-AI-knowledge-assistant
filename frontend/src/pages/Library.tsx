@@ -1,6 +1,7 @@
 import { DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, Collection, Doc, library, VersionInfo } from "../api";
 import type { Session } from "../App";
+import AccessDialog from "../components/AccessDialog";
 import Frame from "../components/Frame";
 
 const ERRORS: Record<string, string> = {
@@ -35,6 +36,7 @@ export default function Library({ session }: { session: Session }) {
   const [detail, setDetail] = useState<Doc | null>(null);
   const [notes, setNotes] = useState<{ kind: "ok" | "warn" | "err"; text: string }[]>([]);
   const [newCol, setNewCol] = useState(false);
+  const [share, setShare] = useState<{ kind: "collections" | "documents"; id: string; title: string } | null>(null);
   const [drag, setDrag] = useState(false);
   const [filter, setFilter] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -100,6 +102,11 @@ export default function Library({ session }: { session: Session }) {
               <small>{c.document_count ?? ""}</small>
             </button>
           ))}
+          {admin && colId !== "all" && (
+            <button className="ghost add" onClick={() => setShare({ kind: "collections", id: colId, title: colName(colId) })}>
+              Share “{colName(colId)}”
+            </button>
+          )}
           {admin && (
             <button className="ghost add" onClick={() => setNewCol(true)}>
               + New collection
@@ -190,6 +197,7 @@ export default function Library({ session }: { session: Session }) {
                       {admin && (
                         <div className="row-actions">
                           <button className="ghost" onClick={async () => { await library.reindex(d.id); note("ok", `Re-indexing ${d.name}…`); load(); }}>Re-index</button>
+                          <button className="ghost" onClick={() => setShare({ kind: "documents", id: d.id, title: d.name })}>Sharing</button>
                           <button className="ghost" onClick={async () => {
                             const t = window.prompt("Tags (comma separated)", d.tags.join(", "));
                             if (t !== null) { await library.setTags(d.id, t.split(",")); load(); }
@@ -210,6 +218,7 @@ export default function Library({ session }: { session: Session }) {
         </section>
       </div>
 
+      {share && <AccessDialog {...share} onClose={() => { setShare(null); load(); }} />}
       {newCol && <NewCollection onClose={() => setNewCol(false)} onCreated={(c) => { setNewCol(false); setColId(c.id); load(); }} />}
     </Frame>
   );

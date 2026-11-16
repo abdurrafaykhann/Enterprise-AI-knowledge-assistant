@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     google_api_key: str = ""
     max_upload_mb: int = 25
+    # --- auth and web security
+    dev_auth_enabled: bool = False  # X-Dev-User header shortcut; ONLY honoured when app_env == dev
+    cookie_secure: bool | None = None  # None: secure unless app_env == dev
+    session_idle_hours: int = 8
+    session_absolute_days: int = 7
+    min_password_length: int = 10
+    login_max_failures: int = 5
+    login_window_minutes: int = 15
+    cors_origins: str = "http://localhost:5180"  # comma separated allow-list
+    app_database_url: str = ""  # least-privilege role for the API (row-level security applies)
     embedded_worker: bool = False  # run the ingestion worker inside the API process (dev/demo)
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-3.1-flash-lite"
@@ -39,3 +49,8 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def cookie_secure() -> bool:
+    s = get_settings()
+    return s.cookie_secure if s.cookie_secure is not None else s.app_env != "dev"

@@ -17,7 +17,8 @@ from app.api.deps import get_actor, get_embedder, get_llm, get_session_factory
 from app.api.documents import require_admin
 from app.core.config import get_settings
 from app.db.models import OrgSettings, PendingAction, Report, ToolCall
-from app.db.session import get_db
+from app.db.session import bind_org, get_db
+from app.ratelimit import limiter
 from app.services import usage
 from app.services.documents import Actor, NotFound, audit
 
@@ -122,7 +123,7 @@ class RunIn(BaseModel):
     task: str = Field(min_length=1, max_length=1500)
 
 
-@router.post("/agent/run")
+@router.post("/agent/run", dependencies=[Depends(limiter("agent_run", 10, 60, per="user"))])
 def run(
     body: RunIn,
     actor: Actor = Depends(get_actor),
@@ -139,6 +140,7 @@ def run(
 
     def events():
         with session_factory() as db:
+            bind_org(db, actor.org_id)
             allowed = _allowed(db, actor)
             if not allowed:
                 yield {

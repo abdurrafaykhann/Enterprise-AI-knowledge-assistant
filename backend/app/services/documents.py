@@ -14,6 +14,7 @@ from app.db.models import (
     Collection,
     Document,
     DocumentVersion,
+    OrgSettings,
     VersionStatus,
 )
 from app.ingest.chunk import ChunkConfig
@@ -32,6 +33,7 @@ class Actor:
     user_id: uuid.UUID
     org_id: uuid.UUID
     role: str  # admin | employee
+    session_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -85,6 +87,21 @@ def upload(
     if len(data) > max_bytes:
         raise FileTooLarge(f"The file exceeds the {get_settings().max_upload_mb} MB limit.")
     filename = sanitize_filename(filename)
+    quota_mb = (
+        db.execute(
+            select(OrgSettings.max_storage_mb).where(OrgSettings.org_id == actor.org_id)
+        ).scalar()
+        or 500
+    )
+    used = db.execute(
+        select(func.coalesce(func.sum(DocumentVersion.size_bytes), 0)).where(
+            DocumentVersion.org_id == actor.org_id
+        )
+    ).scalar_one()
+    if used + len(data) > quota_mb * 1024 * 1024:
+        raise FileTooLarge(
+            f"This upload would exceed the organization's {quota_mb} MB storage limit."
+        )
     mime = detect_mime(filename, data)  # raises UnsupportedFileType / EmptyFile: nothing stored
     col = get_collection(db, actor, collection_id)
     sha = hashlib.sha256(data).hexdigest()

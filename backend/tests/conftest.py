@@ -37,6 +37,13 @@ def engine():
         )
     with eng.begin() as c:
         c.execute(text("drop schema public cascade; create schema public"))
+        c.execute(
+            text(
+                "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'atlas_app') THEN "
+                "CREATE ROLE atlas_app LOGIN PASSWORD 'atlas_app' NOSUPERUSER; END IF; END $$"
+            )
+        )
+        c.execute(text("GRANT CONNECT ON DATABASE atlas_test TO atlas_app"))
         for ext in ("vector", "pg_trgm", "pgcrypto"):
             c.execute(text(f"create extension if not exists {ext}"))
     env = {**os.environ, "ALEMBIC_DATABASE_URL": url}
@@ -104,6 +111,15 @@ def llm():
 
 
 @pytest.fixture(autouse=True)
+def dev_auth(monkeypatch):
+    """Most API tests identify users with the dev header; security tests turn this off."""
+    monkeypatch.setattr(get_settings(), "dev_auth_enabled", True)
+    from app import ratelimit
+
+    ratelimit.reset()
+
+
+@pytest.fixture(autouse=True)
 def retrieval_settings(monkeypatch):
     # the offline hash embedder produces lexical, lower-scale similarities than the real model
     monkeypatch.setattr(get_settings(), "min_similarity", 0.15)
@@ -131,6 +147,23 @@ def client(session_factory, storage, ctx, llm):
 def make_org(db, name="Acme", role=Role.admin):
     org = Organization(name=name, slug=f"{name.lower()}-{uuid.uuid4().hex[:6]}")
     user = User(email=f"{uuid.uuid4().hex[:8]}@{name.lower()}.test", name="U", password_hash="x")
+    db.add_all([org, user])
+    db.flush()
+    db.add(Membership(org_id=org.id, user_id=user.id, role=role))
+    db.commit()
+    return org, user
+
+
+def make_login_org(db, name="Acme", password="correct-horse-battery", role=Role.admin):
+    """Org + user with a real argon2 password for login tests."""
+    from app.security import hash_password
+
+    org = Organization(name=name, slug=f"{name.lower()}-{uuid.uuid4().hex[:6]}")
+    user = User(
+        email=f"{uuid.uuid4().hex[:8]}@{name.lower()}.test",
+        name="U",
+        password_hash=hash_password(password),
+    )
     db.add_all([org, user])
     db.flush()
     db.add(Membership(org_id=org.id, user_id=user.id, role=role))
