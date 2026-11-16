@@ -22,11 +22,14 @@ export default function App() {
   const [persona, setPersona] = useState<Persona | null>(null);
   const [ready, setReady] = useState(false);
   const [llmMode, setLlmMode] = useState("live");
+  const [demo, setDemo] = useState(false);
 
   useEffect(() => {
     (async () => {
       try {
-        setLlmMode((await api.health()).llm_mode);
+        const health = await api.health();
+        setLlmMode(health.llm_mode);
+        setDemo(!!health.demo_readonly);
         const me = await auth.me();
         setCsrf(me.csrf_token);
         setPersona(toPersona(me));
@@ -58,13 +61,16 @@ export default function App() {
     },
   };
   return (
-    <Routes>
+    <>
+      {demo && <div className="demo-pill" role="note">Public demo · read-only</div>}
+      <Routes>
       <Route path="/ask/:conversationId?" element={<Ask session={session} />} />
       <Route path="/library" element={<Library session={session} />} />
       <Route path="/agent" element={<Agent session={session} />} />
       <Route path="/admin" element={<Admin session={session} />} />
       <Route path="/" element={<Home session={session} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }

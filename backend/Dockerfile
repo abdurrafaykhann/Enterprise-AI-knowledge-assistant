@@ -6,6 +6,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1 \
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
+RUN chmod +x docker-entrypoint.sh
 RUN useradd --create-home --uid 10001 atlas && mkdir -p /data /models && chown -R atlas /data /models /app
 USER atlas
 EXPOSE 8000

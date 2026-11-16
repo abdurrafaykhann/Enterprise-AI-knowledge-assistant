@@ -16,6 +16,7 @@ from app.api.documents import router as documents_router
 from app.core.config import cookie_secure, get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_db
+from app.web import block_if_demo, csp_for, install_frontend
 
 settings = get_settings()
 configure_logging(settings.app_env)
@@ -53,13 +54,14 @@ app.add_middleware(
 
 @app.middleware("http")
 async def security_headers(request, call_next):
-    response = await call_next(request)
+    blocked = block_if_demo(request) if settings.demo_readonly else None
+    response = blocked or await call_next(request)
     h = response.headers
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "no-referrer")
     h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-    h.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    h.setdefault("Content-Security-Policy", csp_for(request.url.path))
     if request.url.path.startswith("/api/auth") or request.method != "GET":
         h.setdefault("Cache-Control", "no-store")
     if cookie_secure():
@@ -87,4 +89,9 @@ def health(db: Session = Depends(get_db)) -> dict:
         "embedding_dim": settings.embedding_dim,
         "llm_provider": settings.llm_provider,
         "llm_mode": llm_mode(),
+        "demo_readonly": settings.demo_readonly,
     }
+
+
+if settings.serve_frontend:  # must come last: it owns every path the API routes did not match
+    install_frontend(app, settings.frontend_dir)

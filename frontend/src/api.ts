@@ -328,7 +328,7 @@ export const admin = {
 };
 
 export const api = {
-  health: () => json<{ llm_mode: "live" | "extractive" | "fake" }>("/api/health"),
+  health: () => json<{ llm_mode: "live" | "extractive" | "fake"; demo_readonly?: boolean }>("/api/health"),
   suggested: () => json<string[]>("/api/suggested-questions"),
   conversations: (q?: string) =>
     json<{ id: string; title: string; updated_at: string }[]>(

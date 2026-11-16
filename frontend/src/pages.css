@@ -94,3 +94,5 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .access-list { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
 .access-list .check { padding: 6px 8px; border-radius: 8px; }
 .access-list .check:hover { background: var(--surface-2); }
+
+.demo-pill { position: fixed; right: 12px; bottom: 10px; z-index: 40; font-size: 12px; background: var(--ink); color: var(--bg); padding: 4px 12px; border-radius: 999px; opacity: .85; pointer-events: none; }

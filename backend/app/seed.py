@@ -6,6 +6,7 @@ Everything here is invented demonstration content. No real company or customer d
 
 import argparse
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -202,6 +203,25 @@ def seed(reset: bool = False) -> None:
             )
         )
         db.commit()
+
+        if os.environ.get("SEED_ENABLE_AGENT") == "true":  # public demo: let visitors try the agent
+            from app.db.models import OrgSettings
+
+            db.add(
+                OrgSettings(
+                    org_id=org.id,
+                    agent_enabled=True,
+                    enabled_tools=[
+                        "search_knowledge",
+                        "summarize_documents",
+                        "compare_documents",
+                        "extract_structured",
+                        "generate_report",
+                        "send_external",
+                    ],
+                )
+            )
+            db.commit()
 
         ctx = WorkerContext(storage=storage, embedder=embedder)
         n = run_until_empty(SessionLocal, {"ingest_version": ingest_handler(ctx)})

@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     google_api_key: str = ""
     max_upload_mb: int = 25
+    serve_frontend: bool = False  # single-container mode: the API also serves the built SPA
+    frontend_dir: str = "static"
+    demo_readonly: bool = False  # public demo: block uploads, sharing, members, settings
     # --- auth and web security
     dev_auth_enabled: bool = False  # X-Dev-User header shortcut; ONLY honoured when app_env == dev
     cookie_secure: bool | None = None  # None: secure unless app_env == dev
