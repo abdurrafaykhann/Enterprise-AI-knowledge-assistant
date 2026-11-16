@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.ratelimit import limiter
 from app.retrieval.search import SearchFilters, hybrid_search
 from app.services import chat as chat_svc
+from app.services import usage
 from app.services.documents import Actor, NotFound
 
 router = APIRouter(prefix="/api")
@@ -49,6 +50,8 @@ def search(
     embedder=Depends(get_embedder),
 ):
     """Semantic + keyword search over documents the caller can read. No LLM involved."""
+    usage.increment(db, actor.org_id, actor.user_id, "search")
+    db.commit()
     hits = hybrid_search(
         db,
         actor,

@@ -39,3 +39,11 @@
 - A bug found by running the real server (not by the tests): session-level org context was cleared when a connection returned to the pool mid-request. Fixed by re-applying a transaction-local setting at every transaction start, with a regression test.
 - No email flow: members are created by an administrator with an initial password; there is no password reset by email.
 - Sessions use SameSite=Lax cookies plus a CSRF header; the app assumes it is served from one origin (the Vite proxy in dev).
+
+## Phase 9 review notes
+- Analytics numbers are asserted exactly in backend tests (known history in, exact counts, rates and percentiles out). The "success rate" definition is shown in the API response and counts "unverified" answers and failures against success.
+- Charts follow the dataviz rules (thin marks, 2px gaps, legend with glyph + label, hover tooltip, keyboard focus, table view). Categorical slots 1-2 were validated against the app surfaces in both themes. Outcome colors use the fixed STATUS palette (the validator is categorical-only), so meaning rests on glyph + label + table view, not hue alone.
+- Charts were verified in the browser pane through DOM inspection and real data; screenshots were unreliable in this environment, so dark mode and the narrow-width layout of the admin charts were not visually inspected.
+- Token usage is not tracked (streaming providers do not report it here); the AI-usage panel says so.
+- Analytics queries run live over the usage tables; fine for demo scale, would need rollups at large scale.
+- Admins see aggregates and negative-feedback reasons, never other users' conversation text.

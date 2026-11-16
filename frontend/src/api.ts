@@ -245,7 +245,73 @@ export const auth = {
   logout: () => json<void>("/api/auth/logout", { method: "POST" }),
 };
 
+export type Overview = {
+  role: "admin" | "employee";
+  documents_available: number;
+  collections: number | null;
+  recent_conversations: { id: string; title: string; updated_at: string }[];
+  questions_today: number;
+  documents_total?: number;
+  processing?: Record<string, number>;
+  chunks?: number;
+  members?: number;
+  conversations?: number;
+  searches_today?: number;
+  question_limit?: number;
+  storage_used_mb?: number;
+  storage_limit_mb?: number;
+  pending_approvals?: number;
+};
+export type Analytics = {
+  days: number;
+  daily: Record<string, number | string>[];
+  totals: Record<string, number>;
+  rates: { answered: number; failed: number; success_rate: number | null; abstain_rate: number | null; failure_rate: number | null; definition: string };
+  latency_ms: { count: number; avg: number | null; p50: number | null; p95: number | null };
+  models: Record<string, number>;
+  feedback: {
+    daily: { day: string; up: number; down: number }[];
+    up: number;
+    down: number;
+    helpful_rate: number | null;
+    by_support_level: { support_level: string; up: number; down: number }[];
+    recent_negative: { message_id: string; reason: string | null; support_level: string | null; created_at: string }[];
+  };
+  top_cited_documents: { document: string; citations: number }[];
+  indexing: { jobs_succeeded: number; avg_seconds: number | null; failures_by_code: Record<string, number> };
+  agent: { tool_usage: Record<string, number>; tool_status: Record<string, number> };
+};
+export type HealthCheck = { name: string; status: "ok" | "warn" | "down"; detail: string };
+export type AuditEntry = {
+  id: string;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  meta: Record<string, unknown>;
+  ip: string | null;
+  created_at: string;
+  actor_name: string | null;
+  actor_email: string | null;
+};
+export type OrgSettings = { retention_days: number | null; daily_question_limit: number; max_storage_mb: number; storage_used_mb: number };
+
 export const admin = {
+  overview: () => json<Overview>("/api/overview"),
+  analytics: (days: number) => json<Analytics>(`/api/admin/analytics?days=${days}`),
+  processing: () =>
+    json<{
+      failed_documents: { document_id: string; name: string; version: number; error_code: string | null; error_message: string | null; created_at: string }[];
+      queue: Record<string, number>;
+    }>("/api/admin/processing"),
+  health: () => json<{ checks: HealthCheck[]; overall: string; version: string }>("/api/admin/health"),
+  audit: (action?: string) => json<AuditEntry[]>("/api/admin/audit?limit=100" + (action ? `&action=${encodeURIComponent(action)}` : "")),
+  settings: () => json<OrgSettings>("/api/admin/settings"),
+  saveSettings: (s: Omit<OrgSettings, "storage_used_mb">) => json<OrgSettings>("/api/admin/settings", { method: "PUT", body: JSON.stringify(s) }),
+  runRetention: () => json<{ conversations_deleted: number }>("/api/admin/retention/run", { method: "POST" }),
+  addMember: (m: { email: string; name: string; role: string; password: string }) =>
+    json<Member>("/api/org/members", { method: "POST", body: JSON.stringify(m) }),
+  setRole: (id: string, role: string) => json<unknown>(`/api/org/members/${id}`, { method: "PATCH", body: JSON.stringify({ role }) }),
+  removeMember: (id: string) => json<void>(`/api/org/members/${id}`, { method: "DELETE" }),
   members: () => json<Member[]>("/api/org/members"),
   access: (kind: "collections" | "documents", id: string) =>
     json<{ restricted?: boolean; grants: Grant[] }>(`/api/${kind}/${id}/access`),

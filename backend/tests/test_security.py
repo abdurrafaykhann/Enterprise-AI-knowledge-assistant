@@ -701,19 +701,30 @@ def test_no_secrets_committed_to_the_repository():
     assert not any(f.split("/")[-1] == ".env" for f in files)
 
 
-def test_user_rate_limit_keys_on_the_verified_user_not_on_cookies(client, db, run_worker, llm, monkeypatch):
+def test_user_rate_limit_keys_on_the_verified_user_not_on_cookies(
+    client, db, run_worker, llm, monkeypatch
+):
     org, admin, _ = corpus(client, db, run_worker)
     llm.replies = ["NOT_FOUND"]
     ratelimit.reset()
     statuses = []
     for i in range(32):  # rotating fake cookies must not buy extra requests
         client.cookies.set("atlas_session", f"fake-{i}")
-        statuses.append(client.post("/api/chat", json={"question": "annual leave days", "stream": False},
-                                    headers=hdr(admin)).status_code)
+        statuses.append(
+            client.post(
+                "/api/chat",
+                json={"question": "annual leave days", "stream": False},
+                headers=hdr(admin),
+            ).status_code
+        )
     assert statuses.count(429) >= 2 and statuses[:30] == [200] * 30
     other = employee(db, org)  # another user has their own budget
-    assert client.post("/api/chat", json={"question": "annual leave days", "stream": False},
-                       headers=hdr(other)).status_code == 200
+    assert (
+        client.post(
+            "/api/chat", json={"question": "annual leave days", "stream": False}, headers=hdr(other)
+        ).status_code
+        == 200
+    )
 
 
 def test_org_context_survives_commits_within_one_session(client, db, run_worker, app_engine):
@@ -727,7 +738,9 @@ def test_org_context_survives_commits_within_one_session(client, db, run_worker,
         assert s.execute(text("select count(*) from documents")).scalar() == 1
         s.commit()
         assert s.execute(text("select count(*) from documents")).scalar() == 1
-        s.execute(text("insert into collections(org_id, name) values (:o, 'second')"), {"o": org_a.id})
+        s.execute(
+            text("insert into collections(org_id, name) values (:o, 'second')"), {"o": org_a.id}
+        )
         s.commit()  # a write after a commit still passes the policy
         assert s.execute(text("select count(*) from collections")).scalar() == 2
         s.commit()

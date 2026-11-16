@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api, auth, Me, Persona, setCsrf } from "./api";
+import Admin from "./pages/Admin";
 import Agent from "./pages/Agent";
 import Ask from "./pages/Ask";
+import Home from "./pages/Home";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
 
@@ -60,7 +62,9 @@ export default function App() {
       <Route path="/ask/:conversationId?" element={<Ask session={session} />} />
       <Route path="/library" element={<Library session={session} />} />
       <Route path="/agent" element={<Agent session={session} />} />
-      <Route path="*" element={<Navigate to="/ask" replace />} />
+      <Route path="/admin" element={<Admin session={session} />} />
+      <Route path="/" element={<Home session={session} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

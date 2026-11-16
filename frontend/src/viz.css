@@ -1,0 +1,92 @@
+/* Chart tokens. Categorical slots 1-2 validated with the dataviz validator against the app surfaces
+   (light #fffdf9, dark #25211c). Status colors are the fixed status palette. */
+:root {
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --st-good: #0ca30c;
+  --st-warn: #fab219;
+  --st-serious: #ec835a;
+  --st-critical: #d03b3b;
+  --st-none: #898781;
+  --viz-grid: #e1e0d9;
+  --viz-base: #c3c2b7;
+  --viz-axis: #898781;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --s1: #3987e5;
+    --s2: #d95926;
+    --viz-grid: #3b352c;
+    --viz-base: #4a4338;
+  }
+}
+
+.viz { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 14px; min-width: 0; }
+.viz header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.viz h3 { font-family: var(--sans); font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
+.viz header p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+button.small { padding: 3px 10px; font-size: 12px; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 2px; padding: 0; font-size: 12.5px; color: var(--ink); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i, .segkey i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend span, .segkey span { color: var(--muted); font-size: 11px; }
+.viz-plot { position: relative; margin-top: 6px; }
+.viz-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
+.viz-plot .grid { stroke: var(--viz-grid); stroke-width: 1; }
+.viz-plot .base { stroke: var(--viz-base); stroke-width: 1; }
+.viz-plot .axis { fill: var(--viz-axis); font-size: 11px; font-family: var(--sans); }
+.viz-plot .cross { fill: var(--ink); opacity: .05; }
+.viz-plot rect[tabindex]:focus-visible { outline: 2px solid var(--accent); }
+.tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: 12px; min-width: 150px; z-index: 5; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.tip strong { display: block; margin-bottom: 4px; }
+.tip div { display: flex; align-items: center; gap: 6px; }
+.tip div b { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+.tip i { width: 8px; height: 8px; border-radius: 2px; }
+.viz-table { margin-top: 8px; max-height: 260px; overflow: auto; }
+.viz-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.viz-table th, .viz-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.viz-table th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background: var(--surface); }
+
+.hbars { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.hbars li { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.hbars .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; display: block; }
+.hbars .track span, .meter .track span { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.hbars b, .meter b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.segbar { display: flex; gap: 2px; height: 14px; margin-top: 12px; }
+.segbar span { border-radius: 4px; min-width: 6px; }
+.segkey { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; font-size: 12.5px; }
+.segkey li { display: inline-flex; gap: 6px; align-items: center; }
+.segkey li.zero { opacity: .55; }
+.meter { display: grid; gap: 6px; font-size: 13px; }
+.meter > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.meter .track span { background: var(--s1); }
+.meter .track span.hot { background: var(--st-serious); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+.stat strong { font-family: var(--sans); font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.stat small { color: var(--muted); font-size: 12px; }
+
+.dash { display: grid; gap: 16px; max-width: 1100px; }
+.dash .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.tabs.admin-tabs { padding: 0; margin-bottom: 14px; overflow-x: auto; }
+.healthgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.hcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 4px; }
+.hcard header { display: flex; justify-content: space-between; align-items: center; }
+.hcard small { color: var(--muted); }
+.auditrow { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.auditrow small { color: var(--muted); }
+.formgrid { display: grid; gap: 10px; max-width: 460px; }
+.formgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.formgrid input, .formgrid select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+.mrow { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mrow > div:first-child { flex: 1; min-width: 0; }
+.mrow small { color: var(--muted); display: block; }
+.range { display: inline-flex; gap: 4px; }
+.range button { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; }
+.range button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.mainnav { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.mainnav a { font-size: 12.5px; }
+@media (forced-colors: active) { .segbar span, .hbars .track span { border: 1px solid CanvasText; } }
