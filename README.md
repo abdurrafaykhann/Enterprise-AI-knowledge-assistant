@@ -28,12 +28,12 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 
 | Area | Status |
 |---|---|
-| Everything above | **Implemented and tested** (169 backend tests, 9 browser end-to-end tests) |
+| Everything above | **Implemented and tested** (193 backend tests, 9 browser end-to-end tests) |
 | Runs with **no credentials** | Yes. Without an AI key it uses an *offline extractive* mode that quotes passages (see limits) |
 | Answers written by a language model (Groq / Gemini) | **Verified live** with both providers, including streaming and automatic fallback. Needs your API key (`.env`). Automated tests use a scripted model, not the live API |
 | Agent planning (the model choosing tools) | **Verified live** (search, extract, report, compare, and an approval-gated notification). Needs your API key |
 | Delivering approved notifications | **Needs `AGENT_WEBHOOK_URL`.** Without it approvals are recorded as "not delivered" |
-| Hosted deployment | **Not deployed.** A free path (Supabase + one Hugging Face Space container, read-only public-demo mode) is configured and documented in [DEPLOYMENT](docs/DEPLOYMENT.md), but the image has **not yet been built or run**; a paid Render blueprint is also included, untested. Needs your accounts |
+| Hosted deployment | **Not deployed.** A free path (Supabase + one Hugging Face Space container, read-only public-demo mode) is configured and documented in [DEPLOYMENT](docs/DEPLOYMENT.md), and the image has been **built and run locally** (the Hugging Face / Supabase side is unverified); a paid Render blueprint is also included, untested. Needs your accounts |
 | Local Docker stack | **Verified** |
 | Object storage (S3-compatible) | **Not implemented**; local disk only |
 | OCR for scanned PDFs, `.pptx` / `.xlsx`, SSO, SharePoint/Drive connectors | Out of scope; scanned PDFs are rejected with a clear error |
