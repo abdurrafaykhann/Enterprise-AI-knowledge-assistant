@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     embedder: str = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
-    llm_provider: str = "fake"
+    llm_provider: str = "auto"  # auto | groq | gemini | extractive | fake
     groq_api_key: str = ""
     google_api_key: str = ""
     max_upload_mb: int = 25

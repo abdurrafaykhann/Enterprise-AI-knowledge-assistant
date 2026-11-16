@@ -222,3 +222,92 @@ def delete_document(
     except NotFound:
         raise HTTPException(404, "document not found") from None
     return Response(status_code=204)
+
+
+# ---- reading documents (permission-checked with AccessPolicy, not just org scope) -------------
+
+
+def _readable_doc(db: Session, actor: Actor, document_id: uuid.UUID) -> Document:
+    from app.retrieval.access import readable
+
+    doc = db.execute(
+        select(Document).where(Document.id == document_id, readable(actor))
+    ).scalar_one_or_none()
+    if doc is None or doc.current_version_id is None:
+        raise HTTPException(404, "document not found")  # same answer for missing and forbidden
+    return doc
+
+
+@router.get("/documents/{document_id}/file")
+def download_file(
+    document_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: Session = Depends(get_db),
+    storage: Storage = Depends(get_storage),
+):
+    """Serve the stored file only after an access check. PDFs inline, everything else as download."""
+    doc = _readable_doc(db, actor, document_id)
+    version = db.get(DocumentVersion, doc.current_version_id)
+    try:
+        data = storage.get(version.file_key)
+    except FileNotFoundError:
+        raise HTTPException(404, "file not found") from None
+    inline = version.mime_type == "application/pdf"
+    safe = doc.name.encode("ascii", "ignore").decode() or "document"
+    svc.audit(db, actor, "document.view", "document", doc.id)
+    db.commit()
+    return Response(
+        content=data,
+        media_type=version.mime_type if inline else "application/octet-stream",
+        headers={
+            "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{safe}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+            "Content-Security-Policy": "sandbox",
+        },
+    )
+
+
+@router.get("/documents/{document_id}/chunks")
+def document_chunks(
+    document_id: uuid.UUID, actor: Actor = Depends(get_actor), db: Session = Depends(get_db)
+):
+    """Indexed text of the current version, for previews of non-PDF files and highlighting."""
+    doc = _readable_doc(db, actor, document_id)
+    rows = db.execute(
+        select(Chunk).where(Chunk.version_id == doc.current_version_id).order_by(Chunk.ordinal)
+    ).scalars()
+    return {
+        "document": {"id": doc.id, "name": doc.name},
+        "mime_type": db.get(DocumentVersion, doc.current_version_id).mime_type,
+        "chunks": [
+            {
+                "id": c.id,
+                "ordinal": c.ordinal,
+                "page_start": c.page_start,
+                "page_end": c.page_end,
+                "section": c.section,
+                "text": c.text,
+            }
+            for c in rows
+        ],
+    }
+
+
+@router.get("/dev/users")
+def dev_users(db: Session = Depends(get_db)):
+    """Persona picker for local development only; 404 outside APP_ENV=dev."""
+    from app.db.models import Membership, Organization, User
+
+    if get_settings().app_env != "dev":
+        raise HTTPException(404, "not found")
+    rows = db.execute(
+        select(User, Membership, Organization)
+        .join(Membership, Membership.user_id == User.id)
+        .join(Organization, Organization.id == Membership.org_id)
+        .order_by(Organization.name, User.name)
+    ).all()
+    return [
+        {"id": u.id, "name": u.name, "email": u.email, "role": m.role.value, "org": o.name}
+        for u, m, o in rows
+    ]

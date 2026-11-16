@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.ai.llm import llm_mode
 from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
 from app.core.config import get_settings
@@ -27,4 +28,5 @@ def health(db: Session = Depends(get_db)) -> dict:
         "pgvector": "vector" in ext,
         "embedding_dim": settings.embedding_dim,
         "llm_provider": settings.llm_provider,
+        "llm_mode": llm_mode(),
     }

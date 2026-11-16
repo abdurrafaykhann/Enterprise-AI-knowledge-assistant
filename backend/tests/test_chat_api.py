@@ -575,3 +575,51 @@ def test_quotes_in_document_names_cannot_break_prompt_attributes(client, db, run
     ask(client, admin, "leave policy 25 days annually")
     prompt = llm.calls[0][-1].content
     assert prompt.count('id="') == 1
+
+
+# ---- document preview endpoints use AccessPolicy ---------------------------------------------
+
+
+def test_file_and_chunks_endpoints_enforce_read_permission(client, db, run_worker):
+    org, admin, col = corpus(client, db, run_worker)
+    doc_id = client.get("/api/documents", headers=hdr(admin)).json()[0]["id"]
+    emp = employee(db, org)
+    # no grant: indistinguishable from a missing document
+    assert client.get(f"/api/documents/{doc_id}/file", headers=hdr(emp)).status_code == 404
+    assert client.get(f"/api/documents/{doc_id}/chunks", headers=hdr(emp)).status_code == 404
+    grant(db, org, "collection", col, user=emp)
+    r = client.get(f"/api/documents/{doc_id}/file", headers=hdr(emp))
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert (
+        r.headers["x-content-type-options"] == "nosniff"
+        and "no-store" in r.headers["cache-control"]
+    )
+    chunks = client.get(f"/api/documents/{doc_id}/chunks", headers=hdr(emp)).json()
+    assert chunks["chunks"] and chunks["mime_type"] == "application/pdf"
+    other = make_org(db, "Globex")[1]
+    assert client.get(f"/api/documents/{doc_id}/file", headers=hdr(other)).status_code == 404
+
+
+def test_non_pdf_files_are_never_served_inline(client, db, run_worker):
+    _, admin = make_org(db)
+    col = collection(client, admin)
+    r = client.post(
+        "/api/documents",
+        files={"file": ("page.md", b"<script>alert(1)</script> notes about leave")},
+        data={"collection_id": col},
+        headers=hdr(admin),
+    )
+    run_worker()
+    got = client.get(f"/api/documents/{r.json()['document']['id']}/file", headers=hdr(admin))
+    assert got.headers["content-type"] == "application/octet-stream"
+    assert got.headers["content-disposition"].startswith("attachment")
+
+
+def test_dev_user_list_is_dev_only(client, db, monkeypatch):
+    from app.core.config import get_settings
+
+    make_org(db)
+    assert len(client.get("/api/dev/users").json()) == 1
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    assert client.get("/api/dev/users").status_code == 404
+    assert client.get("/api/search", params={"q": "x"}).status_code == 401

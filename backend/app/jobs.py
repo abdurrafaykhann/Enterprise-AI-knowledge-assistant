@@ -7,10 +7,10 @@ reclaimed after STALE_AFTER, and failures are recorded with their error text.
 import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import structlog
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Job, JobStatus
@@ -21,10 +21,6 @@ STALE_AFTER = timedelta(minutes=10)
 Handler = Callable[[Session, Job], None]
 
 
-def _now() -> datetime:
-    return datetime.now(UTC)
-
-
 def enqueue(db: Session, org_id: uuid.UUID, kind: str, payload: dict) -> Job:
     job = Job(org_id=org_id, kind=kind, payload=payload, status=JobStatus.queued)
     db.add(job)
@@ -33,7 +29,9 @@ def enqueue(db: Session, org_id: uuid.UUID, kind: str, payload: dict) -> Job:
 
 
 def claim_next(db: Session) -> Job | None:
-    now = _now()
+    # All comparisons use the DATABASE clock (run_after/locked_at are written by it), so a
+    # skewed host or container clock cannot strand jobs.
+    now = func.now()
     stmt = (
         select(Job)
         .where(
@@ -53,7 +51,7 @@ def claim_next(db: Session) -> Job | None:
         db.rollback()
         return None
     job.status = JobStatus.running
-    job.locked_at = now
+    job.locked_at = func.now()
     job.attempts += 1
     db.commit()
     return job
@@ -62,15 +60,15 @@ def claim_next(db: Session) -> Job | None:
 def _finish(db: Session, job: Job, error: Exception | None) -> None:
     if error is None:
         job.status, job.progress, job.last_error = JobStatus.succeeded, 1.0, None
-        job.finished_at = _now()
+        job.finished_at = func.now()
     else:
         job.last_error = f"{type(error).__name__}: {error}"[:2000]
         retryable = not isinstance(error, IngestError) or error.retryable
         if retryable and job.attempts < job.max_attempts:
             job.status = JobStatus.queued
-            job.run_after = _now() + timedelta(seconds=5 * 2**job.attempts)
+            job.run_after = func.now() + timedelta(seconds=5 * 2**job.attempts)
         else:
-            job.status, job.finished_at = JobStatus.failed, _now()
+            job.status, job.finished_at = JobStatus.failed, func.now()
     db.commit()
 
 

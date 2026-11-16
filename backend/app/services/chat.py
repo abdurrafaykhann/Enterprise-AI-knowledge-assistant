@@ -276,7 +276,9 @@ def _finish(
                 org_id=actor.org_id,
                 message_id=msg.id,
                 chunk_id=h.chunk_id,
-                rank=rank,
+                # rank doubles as the [n] citation id for sources shown to the model (1..n);
+                # chunks that were retrieved but not shown get 100 + retrieval position
+                rank=src.id if src else 100 + rank,
                 score=h.rrf_score,
                 cited=bool(src and src.id in cited),
             )
@@ -354,6 +356,7 @@ def get_conversation(db: Session, actor: Actor, conversation_id: uuid.UUID) -> d
         else:
             entry = {
                 "available": True,
+                "id": ms.rank if ms.rank < 100 else None,
                 "rank": ms.rank,
                 "cited": ms.cited,
                 "score": ms.score,

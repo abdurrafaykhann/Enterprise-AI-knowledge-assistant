@@ -29,7 +29,12 @@ def engine():
         with eng.connect() as c:
             c.execute(text("select 1"))
     except Exception as exc:  # noqa: BLE001
-        pytest.skip(f"test database unreachable: {exc.__class__.__name__}")
+        if os.environ.get("ALLOW_DB_SKIP") == "1":
+            pytest.skip(f"test database unreachable: {exc.__class__.__name__}")
+        pytest.fail(
+            f"test database unreachable ({exc.__class__.__name__}). Start it with "
+            "`docker compose up -d db` (set ALLOW_DB_SKIP=1 to skip DB tests deliberately)."
+        )
     with eng.begin() as c:
         c.execute(text("drop schema public cascade; create schema public"))
         for ext in ("vector", "pg_trgm", "pgcrypto"):

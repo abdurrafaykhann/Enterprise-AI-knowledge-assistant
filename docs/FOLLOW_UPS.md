@@ -17,3 +17,10 @@
 - If the client disconnects mid-stream the user message is saved but no assistant message.
 - Flagged-injection chunks are excluded from model context by default; unflagged injections are handled only by prompt rules.
 - Retrieval authorization (`app/retrieval/access.py`) is implemented and tested; the document/collection management API still scopes by organization only (Phase 8).
+
+## Phase 6 review notes
+- Frontend identity is the dev persona picker (X-Dev-User in localStorage). Replaced by session login in Phase 8.
+- No automated frontend tests yet; Playwright end-to-end tests are planned for Phase 10. Verified manually in the browser pane: login, ask, citations, Source Explorer, PDF highlight, mobile layout.
+- PDF highlight boxes can sit slightly off the text for some fonts; text is matched by words, not exact geometry.
+- Offline extractive mode quotes sentences and can pick a weaker passage than a real model would; use an API key for real answers.
+- DB tests now FAIL (not skip) when Postgres is down; set ALLOW_DB_SKIP=1 to skip on purpose.

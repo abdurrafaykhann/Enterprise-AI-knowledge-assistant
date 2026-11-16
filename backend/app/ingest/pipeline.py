@@ -5,10 +5,9 @@ Chunks are written in one transaction at the very end, so a document is never ha
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 import structlog
-from sqlalchemy import delete
+from sqlalchemy import delete, func
 from sqlalchemy.orm import Session
 
 from app.ai.embedder import Embedder
@@ -32,7 +31,7 @@ class WorkerContext:
 def _progress(db: Session, job: Job | None, value: float) -> None:
     if job is not None:
         job.progress = round(min(value, 0.99), 3)
-        job.locked_at = datetime.now(UTC)  # heartbeat: keeps long jobs from being reclaimed
+        job.locked_at = func.now()  # heartbeat: keeps long jobs from being reclaimed
         db.commit()
 
 

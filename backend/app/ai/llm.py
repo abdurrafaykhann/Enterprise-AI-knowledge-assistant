@@ -61,9 +61,28 @@ class FakeLLM:
 
 
 def build_llm() -> LLMClient:
-    provider = get_settings().llm_provider
-    if provider == "fake":
+    """fake: tests. groq/gemini/auto: real providers if their key is set.
+    Without any key, auto falls back to the offline extractive answerer."""
+    settings = get_settings()
+    if settings.llm_provider == "fake":
         return FakeLLM()
+    if settings.llm_provider == "extractive" or not (
+        settings.groq_api_key or settings.google_api_key
+    ):
+        from app.ai.extractive import ExtractiveLLM
+
+        return ExtractiveLLM()
     from app.ai.providers import build_real_llm  # lazy: keeps httpx out of the offline path
 
     return build_real_llm()
+
+
+def llm_mode() -> str:
+    settings = get_settings()
+    if settings.llm_provider == "fake":
+        return "fake"
+    if settings.llm_provider == "extractive" or not (
+        settings.groq_api_key or settings.google_api_key
+    ):
+        return "extractive"
+    return "live"
