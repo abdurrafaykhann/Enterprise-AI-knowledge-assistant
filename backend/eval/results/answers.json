@@ -1,0 +1,312 @@
+{
+  "summary": {
+    "in_corpus_answered": 17,
+    "out_of_corpus_answered": 8,
+    "errors": 0,
+    "in_supported_or_partial": 17,
+    "in_expected_doc_cited": 17,
+    "in_fact_present_heuristic": 16,
+    "in_marked_unverified": 0,
+    "in_wrongly_not_found": 0,
+    "out_correctly_not_found": 8,
+    "median_seconds": 2.9,
+    "caveat": "Heuristics use word overlap; read the saved answers. Small synthetic set."
+  },
+  "rows": [
+    {
+      "q": "How many vacation days do I get each year?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Full-time employees receive 24 working days of paid annual leave each calendar year[2].",
+      "cited": [
+        "leave_policy.pdf"
+      ],
+      "expected_doc": "leave_policy.md",
+      "secs": 3.7,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "Can I roll over holiday days to next year?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Yes. Full‑time employees may carry over up to 5 unused annual leave days into the next year, but those carried‑over days must be used by 31 March or they expire[2].",
+      "cited": [
+        "leave_policy.pdf"
+      ],
+      "expected_doc": "leave_policy.md",
+      "secs": 3.0,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "Do I need a doctor's note when I am ill?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Yes. A medical certificate (doctor’s note) is required for sick‑leave absences longer than three consecutive days[1].",
+      "cited": [
+        "leave_policy.pdf"
+      ],
+      "expected_doc": "leave_policy.md",
+      "secs": 3.0,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How long is maternity or paternity time off?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Primary caregivers are entitled to 16 weeks of fully paid parental leave, while secondary caregivers receive 4 weeks of fully paid parental leave[1].",
+      "cited": [
+        "leave_policy.pdf"
+      ],
+      "expected_doc": "leave_policy.md",
+      "secs": 3.1,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How far ahead must I ask for a long holiday?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "You must submit a leave request through the HR portal at least 2 weeks before the start of any absence longer than 5 days. [2]",
+      "cited": [
+        "leave_policy.pdf"
+      ],
+      "expected_doc": "leave_policy.md",
+      "secs": 3.4,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How many days a week can I work from home?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Eligible employees may work from home up to 3 days per week [6].",
+      "cited": [
+        "remote_work_policy.pdf"
+      ],
+      "expected_doc": "remote_work_policy.md",
+      "secs": 2.9,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "Does the company pay for my home desk setup?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Yes. The company provides a one‑time home‑office allowance of $400 for eligible remote‑work employees[6].",
+      "cited": [
+        "remote_work_policy.pdf"
+      ],
+      "expected_doc": "remote_work_policy.md",
+      "secs": 2.9,
+      "doc_cited": true,
+      "fact_present": false,
+      "invalid_citations": []
+    },
+    {
+      "q": "Can I work from another country?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Yes—you may work from another country, but if you will be abroad for more than 10 days in a year you must obtain written approval from HR because of tax and insurance implications[6].",
+      "cited": [
+        "remote_work_policy.pdf"
+      ],
+      "expected_doc": "remote_work_policy.md",
+      "secs": 3.8,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "Who has to approve a 700 dollar purchase?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "A purchase of $700 requires approval from the department head [3].",
+      "cited": [
+        "expense_policy.pdf"
+      ],
+      "expected_doc": "expense_policy.md",
+      "secs": 3.0,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "What is the food budget on business trips?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "The daily meal allowance for business travel is 60 dollars per day[5].",
+      "cited": [
+        "expense_policy.pdf"
+      ],
+      "expected_doc": "expense_policy.md",
+      "secs": 3.0,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How soon must I file my reimbursement request?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "You must submit expense reimbursement claims within 30 days of the expense, providing itemised receipts. [5]",
+      "cited": [
+        "expense_policy.pdf"
+      ],
+      "expected_doc": "expense_policy.md",
+      "secs": 2.8,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How long does my login secret need to be?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Passwords must be at least 14 characters long[4].",
+      "cited": [
+        "security_policy.docx"
+      ],
+      "expected_doc": "security_policy.md",
+      "secs": 2.9,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "What should I do if my work laptop gets stolen?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "If a company laptop is lost or stolen, you must report it to the security team within 2 hours. [4]",
+      "cited": [
+        "security_policy.docx"
+      ],
+      "expected_doc": "security_policy.md",
+      "secs": 2.8,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "Where do I send a suspicious email?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "You should forward suspicious emails to security@northwind.example immediately[4].",
+      "cited": [
+        "security_policy.docx"
+      ],
+      "expected_doc": "security_policy.md",
+      "secs": 2.9,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "What is the cap on what Harbor Parts can owe us per year in the original contract?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Harbor Parts’ total liability under the original agreement is capped at **$500,000 per year**[1].",
+      "cited": [
+        "supplier_contract_2024.pdf"
+      ],
+      "expected_doc": "supplier_contract_2024.md",
+      "secs": 3.5,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How many days do we have to pay Harbor Parts invoices after the 2025 amendment?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "Invoices must be paid within 30 days of receipt under the 2025 amendment [4].",
+      "cited": [
+        "supplier_contract_2025.pdf"
+      ],
+      "expected_doc": "supplier_contract_2025.md",
+      "secs": 2.9,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "How much notice is needed to stop the supplier agreement renewing?",
+      "kind": "in",
+      "level": "supported",
+      "answer": "The original Harbor Parts Ltd agreement renews automatically unless either party provides **90 days written notice** to prevent renewal[1]. \n\nThe 2025 amendment eliminates automatic renewal altogether, so the agreement will only continue if the parties sign a new written agreement; no notice period is required to stop renewal under the amended terms[4].",
+      "cited": [
+        "supplier_contract_2024.pdf",
+        "supplier_contract_2025.pdf"
+      ],
+      "expected_doc": "supplier_contract_2024.md",
+      "secs": 3.5,
+      "doc_cited": true,
+      "fact_present": true,
+      "invalid_citations": []
+    },
+    {
+      "q": "What is the capital of Australia?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.2
+    },
+    {
+      "q": "How do I configure a Kubernetes ingress controller?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.2
+    },
+    {
+      "q": "What is the company's revenue forecast for next quarter?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.2
+    },
+    {
+      "q": "Who won the football world cup in 2018?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.1
+    },
+    {
+      "q": "What is the recipe for chocolate brownies?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.1
+    },
+    {
+      "q": "What are the stock option vesting rules?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.9
+    },
+    {
+      "q": "How do I reset my cafeteria loyalty card?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.2
+    },
+    {
+      "q": "What is the dress code for client meetings?",
+      "kind": "out",
+      "level": "not_found",
+      "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
+      "secs": 2.7
+    }
+  ]
+}

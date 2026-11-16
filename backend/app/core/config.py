@@ -4,7 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # repo-root .env (shared with docker compose) and an optional backend/.env; real env vars win
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     app_env: str = "dev"
     database_url: str = "postgresql+psycopg://atlas:atlas@localhost:5433/atlas"

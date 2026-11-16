@@ -442,3 +442,24 @@ def test_tool_call_log_visibility(client, db, run_worker):
     mine = client.get("/api/agent/calls", headers=hdr(emp)).json()
     assert len(mine) == 1 and mine[0]["arguments"]["query"] == "remote"
     assert isinstance(uuid.UUID(mine[0]["id"]), uuid.UUID) and Document
+
+
+def test_extraction_verification_tolerates_formatting_but_not_invented_numbers():
+    from app.agent.tools import _norm, _supported_by
+
+    hay = _norm(
+        "Harbor Parts total liability is capped at 500,000 dollars per year. "
+        "Invoices are payable within 45 days of receipt."
+    )
+    assert _supported_by("$500,000 per year", hay)
+    assert _supported_by("Invoices payable within 45 days of receipt", hay)
+    assert not _supported_by("$750,000 per year", hay)  # number absent from the document
+    assert not _supported_by("payable within 60 days", hay)
+    assert not _supported_by("", hay)
+
+
+def test_invalid_tool_arguments_explain_what_to_fix(client, db, run_worker):
+    _, admin, _ = corpus(client, db, run_worker)
+    enable(client, admin)
+    r = tool(client, admin, "search_knowledge", {"query": "leave", "top_k": 99})
+    assert r.status_code == 400 and "top_k" in r.json()["detail"]

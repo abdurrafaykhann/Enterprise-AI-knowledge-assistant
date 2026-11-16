@@ -224,6 +224,17 @@ def ask(
             return
         if not decided and buf:
             yield {"event": "token", "text": buf}
+        if not "".join(raw).strip():
+            db.rollback()
+            usage.increment(db, actor.org_id, actor.user_id, "question_failed")
+            audit(db, actor, "chat.failed", "conversation", conv.id, reason="empty model reply")
+            db.commit()
+            yield {
+                "event": "error",
+                "code": "llm_unavailable",
+                "message": "The AI service returned an empty reply. Please try again.",
+            }
+            return
 
         parsed = prompts.parse_answer("".join(raw), len(bundle.sources))
         level = prompts.support_level(parsed)

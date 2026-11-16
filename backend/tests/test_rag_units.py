@@ -189,4 +189,58 @@ def test_extractive_answerer_rejoins_lines_wrapped_by_pdf_layout():
         "percent per month."
     )
     assert "Late payments incur interest at 1 percent per month." in _sentences(text)
-    assert all("Payment Terms" not in x for x in _sentences(text))  # short headings never merge into sentences
+    assert all(
+        "Payment Terms" not in x for x in _sentences(text)
+    )  # short headings never merge into sentences
+
+
+def test_parse_accepts_fullwidth_and_annotated_citation_styles():
+    """Real model output (gpt-oss) uses 【1】 instead of [1]; those must count as citations."""
+    p = prompts.parse_answer(
+        "Notice is 90 days【1】. Renewal now needs agreement【2†source】 and [3].", 3
+    )
+    assert p.cited == [1, 2, 3] and prompts.support_level(p) == "supported"
+    assert "【" not in p.text and "[1]" in p.text and "[2]" in p.text
+    bad = prompts.parse_answer("Made up【9】.", 3)
+    assert bad.invalid == [9] and prompts.support_level(bad) == "unverified"
+
+
+def test_empty_model_replies_are_retried_then_fail_over():
+    """Groq gpt-oss intermittently returns an empty 'stop'; that must not become an empty answer."""
+    calls = {"n": 0}
+
+    def flaky(req: httpx.Request):
+        calls["n"] += 1
+        body = {"choices": [{"message": {"content": "" if calls["n"] < 3 else "real answer"}}]}
+        return httpx.Response(200, json=body)
+
+    c = GroqClient("k", "m", 5, transport=httpx.MockTransport(flaky))
+    assert c.complete(MSGS).text == "real answer" and calls["n"] == 3
+
+    always_empty = httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"choices": [{"message": {"content": ""}}]})
+    )
+    bad = GroqClient("k", "m", 5, transport=always_empty)
+    with pytest.raises(LLMError, match="empty reply"):
+        bad.complete(MSGS)
+    backup = FakeLLM(replies=["from backup"], model_name="backup")
+    assert FallbackLLM([bad, backup]).complete(MSGS).text == "from backup"
+    assert "".join(FallbackLLM([bad, backup]).stream(MSGS)).strip() == "from backup"
+
+
+def test_empty_stream_is_retried():
+    n = {"i": 0}
+
+    def sse(req: httpx.Request):
+        n["i"] += 1
+        return httpx.Response(200, text=groq_sse() if n["i"] == 1 else groq_sse("ok"))
+
+    assert "".join(GroqClient("k", "m", 5, transport=httpx.MockTransport(sse)).stream(MSGS)) == "ok"
+
+
+def test_unverified_note_is_found_even_when_the_model_bolds_it():
+    """Observed with a live model: '**UNVERIFIED:** The sources disagree...'"""
+    raw = "Employees get 24 days [1]. Another source says unlimited [2].\n**UNVERIFIED:** The sources disagree."
+    p = prompts.parse_answer(raw, 2)
+    assert p.unverified_note == "The sources disagree." and "UNVERIFIED" not in p.text
+    assert prompts.support_level(p) == "partial"

@@ -1,7 +1,8 @@
 """Real LLM providers over plain HTTPS (httpx): Groq (OpenAI-compatible) and Gemini.
 
-Status: implemented and unit-tested against mocked HTTP in the providers' documented formats.
-NOT exercised against the live APIs in this repository's test suite (needs API keys).
+Status: unit-tested against mocked HTTP in each provider's documented format, AND exercised live
+(Groq openai/gpt-oss-120b and Gemini gemini-3.1-flash-lite: answers, streaming, fallback). The automated
+tests never call the live APIs. Live runs found real quirks, handled here: empty replies, odd citations.
 API keys are only ever sent in request headers and are never logged.
 """
 
@@ -21,7 +22,33 @@ def _raise_for(resp: httpx.Response, provider: str) -> None:
     raise LLMError(f"{provider} request failed ({kind})")
 
 
-class GroqClient:
+class _RetryEmpty:
+    """Some hosted models intermittently return an EMPTY reply with a normal 'stop' (observed with
+    Groq gpt-oss-120b on roughly half of planner calls). Retry, then fail so a fallback provider
+    can take over, instead of passing an empty answer downstream."""
+
+    attempts = 3
+    model_name: str
+
+    def complete(self, messages: list[ChatMessage]) -> LLMResult:
+        for _ in range(self.attempts):
+            result = self._complete_once(messages)  # type: ignore[attr-defined]
+            if result.text.strip():
+                return result
+        raise LLMError(f"{self.model_name} returned an empty reply")
+
+    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
+        for _ in range(self.attempts):
+            got = False
+            for piece in self._stream_once(messages):  # type: ignore[attr-defined]
+                got = True
+                yield piece
+            if got:
+                return
+        raise LLMError(f"{self.model_name} returned an empty reply")
+
+
+class GroqClient(_RetryEmpty):
     URL = "https://api.groq.com/openai/v1/chat/completions"
 
     def __init__(self, api_key: str, model: str, timeout: float, transport=None):
@@ -38,7 +65,7 @@ class GroqClient:
             "stream": stream,
         }
 
-    def complete(self, messages: list[ChatMessage]) -> LLMResult:
+    def _complete_once(self, messages: list[ChatMessage]) -> LLMResult:
         try:
             resp = self._client.post(
                 self.URL, headers=self._headers, json=self._body(messages, False)
@@ -55,7 +82,7 @@ class GroqClient:
             output_tokens=usage.get("completion_tokens"),
         )
 
-    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
+    def _stream_once(self, messages: list[ChatMessage]) -> Iterator[str]:
         try:
             with self._client.stream(
                 "POST", self.URL, headers=self._headers, json=self._body(messages, True)
@@ -76,7 +103,7 @@ class GroqClient:
             raise LLMError(f"groq network error: {type(exc).__name__}") from None
 
 
-class GeminiClient:
+class GeminiClient(_RetryEmpty):
     BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def __init__(self, api_key: str, model: str, timeout: float, transport=None):
@@ -102,7 +129,7 @@ class GeminiClient:
         parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
         return "".join(p.get("text", "") for p in parts)
 
-    def complete(self, messages: list[ChatMessage]) -> LLMResult:
+    def _complete_once(self, messages: list[ChatMessage]) -> LLMResult:
         url = f"{self.BASE}/{self._model}:generateContent"
         try:
             resp = self._client.post(url, headers=self._headers, json=self._body(messages))
@@ -118,7 +145,7 @@ class GeminiClient:
             output_tokens=usage.get("candidatesTokenCount"),
         )
 
-    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
+    def _stream_once(self, messages: list[ChatMessage]) -> Iterator[str]:
         url = f"{self.BASE}/{self._model}:streamGenerateContent?alt=sse"
         try:
             with self._client.stream(

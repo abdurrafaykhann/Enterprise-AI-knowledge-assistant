@@ -28,10 +28,10 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 
 | Area | Status |
 |---|---|
-| Everything above | **Implemented and tested** (163 backend tests, 9 browser end-to-end tests) |
+| Everything above | **Implemented and tested** (169 backend tests, 9 browser end-to-end tests) |
 | Runs with **no credentials** | Yes. Without an AI key it uses an *offline extractive* mode that quotes passages (see limits) |
-| Answers written by a language model (Groq / Gemini) | **Implemented, tested only against mocked HTTP. Needs an API key; never run live here** |
-| Agent planning (the model choosing tools) | **Implemented, tested with a scripted model only. Needs an API key** |
+| Answers written by a language model (Groq / Gemini) | **Verified live** with both providers, including streaming and automatic fallback. Needs your API key (`.env`). Automated tests use a scripted model, not the live API |
+| Agent planning (the model choosing tools) | **Verified live** (search, extract, report, compare, and an approval-gated notification). Needs your API key |
 | Delivering approved notifications | **Needs `AGENT_WEBHOOK_URL`.** Without it approvals are recorded as "not delivered" |
 | Hosted deployment (Supabase / Render / Vercel) | **Not deployed.** Config and instructions provided, untested. Needs your accounts |
 | Local Docker stack | **Verified** |
@@ -41,7 +41,9 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 
 ### Honest limits
 
-- The offline mode only **quotes** and can miss answers that a real model would find (an example is documented in [EXAMPLE_CONVERSATIONS](docs/EXAMPLE_CONVERSATIONS.md)). It cannot summarize or compare well.
+- With a live model, 17 of 17 questions that the documents answer were answered correctly (my own reading) and 8 of 8 unrelated questions were declined; small synthetic set, results vary run to run ([answers](backend/eval/results/answers.json)). The model sometimes adds small embellishments beyond the source, so check the citation before acting.
+- A malicious or simply wrong *document* is still treated as a source. Instructions hidden in documents were not obeyed in testing, but the app cannot know a document is false; only administrators can upload.
+- The keyless offline mode only **quotes** and can miss answers (an example is in [EXAMPLE_CONVERSATIONS](docs/EXAMPLE_CONVERSATIONS.md)). It is a fallback, not the intended experience.
 - Retrieval on a small synthetic benchmark: recall@1 = 0.76, recall@3 = 1.00 (17 questions); the relevance gate abstained on 6 of 8 unrelated questions and relied on the model's own "not found" for the rest. Small sample, small embedding model. See `backend/eval/results/retrieval.json`.
 - "Private" is not claimed: when a hosted AI model is configured, questions and retrieved passages are sent to that provider. Encryption at rest depends on your host, not on this app.
 - Rate limits are per process. See [DEPLOYMENT](docs/DEPLOYMENT.md) for the open risks and [FOLLOW_UPS](docs/FOLLOW_UPS.md) for review notes from every phase.
@@ -59,7 +61,7 @@ Demo accounts (synthetic workspace, password `demo-password`): `amira@northwind.
 
 Try: sign in as **Ben**, ask "How many days a week can I work from home?", open the source. Then ask "What is the liability cap with Harbor Parts?": Ben gets "not found" because he cannot read the contracts. Sign in as **Amira**, share *Contracts* with Ben in the Library, and ask again.
 
-Optional AI: set `GROQ_API_KEY` and/or `GOOGLE_API_KEY` in the environment.
+AI answers: put `GROQ_API_KEY` and/or `GOOGLE_API_KEY` in a `.env` file at the repository root (it is git-ignored; the app and docker compose both read it). Without a key the app runs in offline mode.
 
 ### Develop
 

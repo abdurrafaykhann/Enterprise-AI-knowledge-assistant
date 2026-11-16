@@ -88,7 +88,8 @@ class ParsedAnswer:
     unverified_note: str | None = None
 
 
-_CITE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+# Accepts [1], [1, 2] and the fullwidth/annotated forms some models emit: 【1】, 【1†source】
+_CITE = re.compile(r"[\[【](\d+(?:\s*,\s*\d+)*)(?:†[^\]】]*)?[\]】]")
 
 
 def parse_answer(raw: str, n_sources: int) -> ParsedAnswer:
@@ -98,8 +99,9 @@ def parse_answer(raw: str, n_sources: int) -> ParsedAnswer:
     note = None
     lines = text.split("\n")
     for i, line in enumerate(lines):
-        if line.strip().upper().startswith(UNVERIFIED_PREFIX):
-            note = line.strip()[len(UNVERIFIED_PREFIX) :].strip() or None
+        bare = line.strip().lstrip("*_#> ").strip()  # tolerate **UNVERIFIED:** and similar markdown
+        if bare.upper().startswith(UNVERIFIED_PREFIX):
+            note = bare[len(UNVERIFIED_PREFIX) :].lstrip("*_ ").strip() or None
             text = "\n".join(lines[:i]).strip()
             break
     cited: list[int] = []

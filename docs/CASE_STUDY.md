@@ -33,6 +33,7 @@ A multi-tenant platform: ingestion pipeline, hybrid retrieval, grounded streamin
 | Organizations are isolated even if the app has a bug | Raw SQL as the restricted role sees zero rows without context, only its own with it, cannot write across orgs; the whole API also runs as that role |
 | Analytics are accurate | A known history is built and exact counts, rates and percentiles are asserted |
 | Retrieval works | Real embedding model: 4 of 4 paraphrased questions with no shared keywords found the right page; on 17 benchmark questions recall@1 = 0.76 and recall@3 = 1.00 |
+| It works with a live model | Groq and Gemini both answered live (and Gemini took over when Groq's key was broken); agent tasks ran through the allowed tools; a notification stopped at pending approval; a blatant injection was withheld and a subtle one was not obeyed |
 | It works as a product | 9 end-to-end tests drive real Chrome against the real stack |
 
 The benchmark is small and synthetic. It is a smoke test, not a research result, and I say so wherever I quote it.
@@ -46,16 +47,18 @@ Tests written against my own assumptions passed while real use found defects. Th
 - **The relevance gate looked fine until measured.** Calibrating it showed unrelated questions scoring as high as relevant ones for some topics, so the model's own "not found" had to remain a second line of defence.
 - **Overlap that wasn't.** Chunk overlap silently did nothing when paragraphs were longer than the overlap setting; header/footer stripping deleted real content on short pages; a failed ingest was recorded as a succeeded job. Each was caught by a test written to break it.
 - **Rate limiting keyed on a cookie** could be dodged by rotating fake cookies; it now keys on the authenticated user.
+- **Real models behave differently from scripted ones.** The first live run found four defects my fake model could never trigger: the model wrote citations as `【1】`, so correct answers were labeled "not verified"; one provider returned an empty reply about half the time for planner prompts (now retried, then handed to the fallback provider); a bolded `**UNVERIFIED:**` note slipped past my parser; and the extraction checker rejected correct values that were merely formatted differently. Each now has a regression test. A fifth, found while testing: some tests behaved differently once real keys were in `.env`, so tests now ignore local keys.
 - **Clock skew can strand jobs** when the host and database clocks disagree; all job timing now uses the database clock.
 
 ## Limits I want to be upfront about
 
-- No live language model was available, so **answer quality with a real model is unmeasured**. The Groq and Gemini clients are tested against mocked HTTP only, and agent planning only with a scripted model.
-- The offline mode can return a false "not found" (documented with a real example) and cannot synthesize or compare.
+- Live-model evaluation is small: 17 answerable and 8 unanswerable synthetic questions, one provider doing nearly all the answering, results read by hand. It is encouraging (all 17 correct, all 8 declined), not a benchmark. The model occasionally embellishes beyond its source.
+- A hostile or wrong *document* is still a source. Instructions inside documents were not obeyed in testing, but a document that states something false will be cited. The control is who may upload (administrators only).
+- The keyless offline mode can return a false "not found" (documented with a real example) and cannot synthesize or compare.
 - Not deployed; hosting needs the owner's accounts. Local Docker is verified.
 - Object storage, OCR, password reset by email, SSO and external connectors are not built.
 - Rate limits are per process; the audit log records metadata but is not tamper-evident.
 
 ## What I would do next
 
-Run the benchmark with a real model and a larger, adversarial question set; add object storage and a shared rate-limit store; add a re-ranker if the benchmark shows it earns its memory; token accounting per organization; and a streaming-safe deployment check through the hosted proxy.
+Grow the live-model benchmark into a larger, adversarial question set with a second reviewer; add object storage and a shared rate-limit store; add a re-ranker if the benchmark shows it earns its memory; token accounting per organization; and a streaming-safe deployment check through the hosted proxy.

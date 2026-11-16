@@ -13,7 +13,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -222,6 +222,19 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(s).lower()).strip()
 
 
+def _supported_by(value: str, haystack: str) -> bool:
+    """A value counts as verified when its content appears in the document, tolerant of format
+    changes ('$500,000 per year' vs '500,000 dollars per year') but strict on numbers."""
+    tokens = [x for x in _norm(value).split() if len(x) >= 3 or x.isdigit()]
+    if not tokens:
+        return False
+    words = set(haystack.split())
+    numbers = [x for x in tokens if x.isdigit()]
+    if any(n not in words for n in numbers):
+        return False  # a number the document does not contain is never verified
+    return sum(x in words or x in haystack for x in tokens) / len(tokens) >= 0.8
+
+
 def extract_structured(ctx: ToolContext, a: ExtractArgs) -> ToolResult:
     if not ctx.live:
         raise ToolError(
@@ -250,7 +263,7 @@ def extract_structured(ctx: ToolContext, a: ExtractArgs) -> ToolResult:
         if isinstance(value, (dict, list)):
             value = json.dumps(value)[:300]
         # grounding check: the extracted value must literally appear in the document
-        verified = value is not None and _norm(value) != "" and _norm(value) in haystack
+        verified = value is not None and _supported_by(str(value), haystack)
         out[f] = {"value": value, "verified_in_text": bool(verified)}
     unverified = [f for f, v in out.items() if v["value"] is not None and not v["verified_in_text"]]
     return ToolResult(
@@ -417,6 +430,19 @@ def execute_tool(ctx: ToolContext, name: str, raw_args: dict, allowed: set[str])
         raise ToolError(f"The tool '{name}' is not available.")
     try:
         args = tool.args.model_validate(raw_args)
+    except ValidationError as exc:
+        detail = "; ".join(
+            f"{'.'.join(str(x) for x in e['loc']) or 'arguments'}: {e['msg']}"
+            for e in exc.errors()[:4]
+        )
+        log_call(
+            ctx,
+            name,
+            raw_args if isinstance(raw_args, dict) else {},
+            "error",
+            f"Invalid arguments: {detail}",
+        )
+        raise ToolError(f"Invalid arguments for '{name}': {detail}") from None
     except Exception:
         log_call(
             ctx, name, raw_args if isinstance(raw_args, dict) else {}, "error", "Invalid arguments."

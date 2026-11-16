@@ -114,6 +114,13 @@ def llm():
 def dev_auth(monkeypatch):
     """Most API tests identify users with the dev header; security tests turn this off."""
     monkeypatch.setattr(get_settings(), "dev_auth_enabled", True)
+    # tests must behave the same whether or not the developer has real AI keys in .env
+    monkeypatch.setattr(get_settings(), "groq_api_key", "")
+    monkeypatch.setattr(get_settings(), "google_api_key", "")
+    # ...and whatever else a developer .env might change (a background worker would race the tests)
+    monkeypatch.setattr(get_settings(), "embedded_worker", False)
+    monkeypatch.setattr(get_settings(), "app_database_url", "")
+    monkeypatch.setattr(get_settings(), "agent_webhook_url", "")
     from app import ratelimit
 
     ratelimit.reset()

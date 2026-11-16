@@ -18,7 +18,7 @@ DB tests **fail** (not skip) when Postgres is down; set `ALLOW_DB_SKIP=1` to ski
 | 2 | PDF text extraction | `test_ingest_units::test_pdf_text_extracted_with_correct_page_numbers` |
 | 3 | Document indexing | `test_ingest_api` (job lifecycle, chunks, vectors, full-text); two-worker claim test |
 | 4 | Semantic search | `test_real_embeddings` (paraphrases with no shared keywords find the right page); `test_chat_api` search tests |
-| 5 | Accurate question answering | `test_chat_api::test_answer_is_grounded…` (scripted model); `eval/results/retrieval.json` (real retrieval). **Answer quality with a live language model has not been measured** (no key). |
+| 5 | Accurate question answering | `test_chat_api::test_answer_is_grounded…` (scripted model); `eval/results/retrieval.json` (real retrieval). Live answer quality: `backend/eval/results/answers.json` (17 answerable and 8 unanswerable questions, read by hand; small and not a rigorous score). |
 | 6 | Correct source citations | `test_chat_api` (cited chunk contains the fact, right page); invented citations stripped and labeled; e2e opens the cited page with highlight |
 | 7 | Questions with no supporting information | Gate abstains without calling the model; model `NOT_FOUND` handled; never streamed to the user; e2e "capital of Australia" |
 | 8 | Multiple-document comparison | `test_chat_api::test_answer_can_cite_several_documents`; `test_agent_api` compare tool (including that it cannot reach unreadable documents) |
@@ -30,7 +30,7 @@ DB tests **fail** (not skip) when Postgres is down; set `ALLOW_DB_SKIP=1` to ski
 ## What the tests do and do not prove
 
 - **Scripted model:** answer-path tests use a scripted fake model, so they verify *our* pipeline (retrieval, gating, context, citation checking, permissions, persistence), not a language model's behavior.
-- **Live providers:** the Groq and Gemini clients are tested against mocked HTTP in their documented formats. **No live API call has been made.**
+- **Live providers:** the automated tests never call Groq or Gemini (they use mocked HTTP and a scripted model, so they run anywhere without keys). Live behavior was verified separately by hand and with `backend/eval/run_answers.py` against a running API: grounded answers, streaming, follow-ups, permissions, fallback when Groq's key was invalid, agent planning, prompt-injection attempts. That run found real defects (see the case study), each now covered by a regression test.
 - **Retrieval quality** is measured on a small synthetic set (17 in-corpus and 8 out-of-corpus questions) with the real embedding model; see `backend/eval/results/retrieval.json`. It is a smoke-level benchmark, not a research result.
 - **Analytics** are asserted with exact numbers from a known history.
 - **Frontend** is covered by the end-to-end suite and a typecheck; there are no component-level unit tests.
