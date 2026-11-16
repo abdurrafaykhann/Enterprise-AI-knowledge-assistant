@@ -7,3 +7,4 @@ __pycache__/
 storage/
 node_modules/
 dist/
+server.log

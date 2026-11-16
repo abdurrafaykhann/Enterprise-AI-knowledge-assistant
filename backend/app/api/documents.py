@@ -24,6 +24,13 @@ from app.storage import Storage
 router = APIRouter(prefix="/api")
 
 
+def require_admin(actor: Actor = Depends(get_actor)) -> Actor:
+    """Managing knowledge (collections, uploads, re-index, delete) is an administrator action."""
+    if actor.role != "admin":
+        raise HTTPException(403, "Administrator access required")
+    return actor
+
+
 class CollectionIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=2000)
@@ -102,7 +109,7 @@ def _doc(db: Session, d: Document, with_versions: bool = False) -> dict:
 
 @router.post("/collections", status_code=201)
 def create_collection(
-    body: CollectionIn, actor: Actor = Depends(get_actor), db: Session = Depends(get_db)
+    body: CollectionIn, actor: Actor = Depends(require_admin), db: Session = Depends(get_db)
 ):
     try:
         ChunkConfig(body.chunk_strategy, body.chunk_size, body.chunk_overlap).validate()
@@ -122,10 +129,26 @@ def create_collection(
 
 @router.get("/collections")
 def list_collections(actor: Actor = Depends(get_actor), db: Session = Depends(get_db)):
-    rows = db.execute(
-        select(Collection).where(Collection.org_id == actor.org_id).order_by(Collection.name)
-    ).scalars()
-    return [_col(c) for c in rows]
+    """Collections the caller can see: all for admins; for employees, those containing at
+    least one readable document (so grants on a collection or a single document both work)."""
+    from app.retrieval.access import readable
+
+    stmt = select(Collection).where(Collection.org_id == actor.org_id)
+    if actor.role != "admin":
+        stmt = stmt.where(
+            select(Document.id)
+            .where(Document.collection_id == Collection.id, readable(actor))
+            .exists()
+        )
+    out = []
+    for c in db.execute(stmt.order_by(Collection.name)).scalars():
+        count = db.execute(
+            select(func.count())
+            .select_from(Document)
+            .where(Document.collection_id == c.id, readable(actor))
+        ).scalar_one()
+        out.append({**_col(c), "document_count": count})
+    return out
 
 
 @router.post("/documents")
@@ -134,7 +157,7 @@ async def upload_document(
     file: UploadFile = File(...),
     collection_id: uuid.UUID = Form(...),
     tags: str = Form(default=""),
-    actor: Actor = Depends(get_actor),
+    actor: Actor = Depends(require_admin),
     db: Session = Depends(get_db),
     storage: Storage = Depends(get_storage),
 ):
@@ -166,7 +189,9 @@ def list_documents(
     actor: Actor = Depends(get_actor),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Document).where(Document.org_id == actor.org_id, Document.deleted_at.is_(None))
+    from app.retrieval.access import readable
+
+    stmt = select(Document).where(readable(actor))  # admins: whole org; employees: grants only
     if collection_id:
         stmt = stmt.where(Document.collection_id == collection_id)
     docs = db.execute(stmt.order_by(Document.created_at.desc())).scalars().all()
@@ -177,17 +202,42 @@ def list_documents(
 def get_document(
     document_id: uuid.UUID, actor: Actor = Depends(get_actor), db: Session = Depends(get_db)
 ):
+    from app.retrieval.access import readable
+
+    doc = db.execute(
+        select(Document).where(Document.id == document_id, readable(actor))
+    ).scalar_one_or_none()
+    if doc is None:
+        raise HTTPException(404, "document not found")
+    return _doc(db, doc, with_versions=True)
+
+
+class DocumentPatch(BaseModel):
+    tags: list[str] = Field(max_length=30)
+
+
+@router.patch("/documents/{document_id}")
+def patch_document(
+    document_id: uuid.UUID,
+    body: DocumentPatch,
+    actor: Actor = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     try:
-        return _doc(db, svc.get_document(db, actor, document_id), with_versions=True)
+        doc = svc.get_document(db, actor, document_id)
     except NotFound:
         raise HTTPException(404, "document not found") from None
+    doc.tags = sorted({t.strip()[:50] for t in body.tags if t.strip()})
+    svc.audit(db, actor, "document.tags", "document", doc.id, tags=doc.tags)
+    db.commit()
+    return _doc(db, doc)
 
 
 @router.post("/documents/{document_id}/reindex", status_code=202)
 def reindex_document(
     document_id: uuid.UUID,
     body: ReindexIn | None = None,
-    actor: Actor = Depends(get_actor),
+    actor: Actor = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     try:
@@ -213,7 +263,7 @@ def reindex_document(
 @router.delete("/documents/{document_id}", status_code=204)
 def delete_document(
     document_id: uuid.UUID,
-    actor: Actor = Depends(get_actor),
+    actor: Actor = Depends(require_admin),
     db: Session = Depends(get_db),
     storage: Storage = Depends(get_storage),
 ):

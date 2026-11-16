@@ -34,7 +34,12 @@ REWRITE_PROMPT = (
 
 def _escape(text: str) -> str:
     # stop document text from closing or opening our delimiter tags
-    return re.sub(r"<(/?)(source|sources)", r"&lt;\1\2", text, flags=re.IGNORECASE)
+    return re.sub(
+        r"<(/?)(source|sources|document|documents|tool_result)",
+        r"&lt;\1\2",
+        text,
+        flags=re.IGNORECASE,
+    )
 
 
 def render_sources(sources: list[ContextSource]) -> str:

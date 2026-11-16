@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     google_api_key: str = ""
     max_upload_mb: int = 25
+    embedded_worker: bool = False  # run the ingestion worker inside the API process (dev/demo)
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-3.1-flash-lite"
     llm_timeout_s: float = 60.0
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     context_char_budget: int = 12000
     exclude_flagged_chunks: bool = True
     default_daily_question_limit: int = 200
+    agent_webhook_url: str = ""  # the ONLY destination approved agent notifications may use
+    agent_daily_run_limit: int = 50
 
 
 @lru_cache

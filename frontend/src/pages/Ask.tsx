@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, Source, streamChat, StoredMessage, SupportLevel } from "../api";
 import type { Session } from "../App";
 import { AnswerText, RelevanceBar, SupportBadge, where } from "../components/bits";
+import Nav from "../components/Nav";
 import SourceExplorer from "../components/SourceExplorer";
 
 type UserItem = { kind: "user"; text: string };
@@ -224,6 +225,7 @@ export default function Ask({ session }: { session: Session }) {
           <span className="brand-mark">Atlas</span>
           <small>{session.persona.org}</small>
         </div>
+        <Nav session={session} />
         <button className="primary" onClick={newChat}>
           New question
         </button>

@@ -79,6 +79,157 @@ async function json<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+export type Doc = {
+  id: string;
+  name: string;
+  collection_id: string;
+  tags: string[];
+  created_at: string;
+  latest: VersionInfo | null;
+  versions?: VersionInfo[];
+};
+export type VersionInfo = {
+  id: string;
+  version: number;
+  status: "queued" | "processing" | "ready" | "failed";
+  progress: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  mime_type: string;
+  size_bytes: number;
+  page_count: number | null;
+  chunk_count: number;
+  injection_flags: number;
+  embedding_model: string | null;
+  chunking_config: { strategy?: string; size?: number; overlap?: number };
+  created_at: string;
+};
+export type Collection = {
+  id: string;
+  name: string;
+  description: string;
+  chunk_strategy: string;
+  chunk_size: number;
+  chunk_overlap: number;
+  document_count?: number;
+};
+export type AgentTool = {
+  name: string;
+  description: string;
+  kind: "read" | "write_internal" | "consequential";
+  enabled: boolean;
+  schema: Record<string, { type?: string; title?: string; items?: { type?: string }; description?: string }>;
+};
+export type AgentStatus = {
+  enabled: boolean;
+  planning_available: boolean;
+  webhook_configured: boolean;
+  tools: AgentTool[];
+};
+export type PendingAction = {
+  id: string;
+  action: string;
+  payload: { subject: string; body: string; result?: { executed: boolean; reason?: string } };
+  status: string;
+  requested_by: string;
+  created_at: string;
+};
+export type ToolCallRow = {
+  id: string;
+  tool: string;
+  arguments: Record<string, unknown>;
+  status: string;
+  summary: string | null;
+  created_at: string;
+};
+export type AgentEvent =
+  | { event: "step"; tool: string; arguments: Record<string, unknown>; status: string; summary: string; data?: Record<string, unknown> }
+  | { event: "pending_action"; id: string }
+  | { event: "final"; text: string }
+  | { event: "error"; message: string };
+
+async function sse<T>(path: string, body: unknown, signal?: AbortSignal): Promise<AsyncGenerator<T>> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const b = await res.json().catch(() => ({}));
+    const d = b?.detail;
+    throw new ApiError(res.status, typeof d === "string" ? d : d?.message ?? "Request failed");
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  return (async function* () {
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        const data = frame.split("\n").find((l) => l.startsWith("data: "));
+        if (data) yield JSON.parse(data.slice(6)) as T;
+      }
+    }
+  })();
+}
+
+export const library = {
+  collections: () => json<Collection[]>("/api/collections"),
+  createCollection: (c: Omit<Collection, "id" | "document_count">) =>
+    json<Collection>("/api/collections", { method: "POST", body: JSON.stringify(c) }),
+  documents: (collectionId?: string) =>
+    json<Doc[]>("/api/documents" + (collectionId ? `?collection_id=${collectionId}` : "")),
+  document: (id: string) => json<Doc>(`/api/documents/${id}`),
+  upload: async (file: File, collectionId: string, tags: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("collection_id", collectionId);
+    form.append("tags", tags);
+    const res = await fetch("/api/documents", { method: "POST", headers: headers(), body: form });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const d = body?.detail;
+      throw new ApiError(res.status, typeof d === "string" ? d : d?.message ?? "Upload failed");
+    }
+    return body as { outcome: "created" | "new_version" | "duplicate"; document: Doc };
+  },
+  reindex: (id: string, cfg?: { chunk_size?: number; chunk_overlap?: number; chunk_strategy?: string }) =>
+    json<Doc>(`/api/documents/${id}/reindex`, { method: "POST", body: JSON.stringify(cfg ?? {}) }),
+  remove: (id: string) => json<void>(`/api/documents/${id}`, { method: "DELETE" }),
+  setTags: (id: string, tags: string[]) =>
+    json<Doc>(`/api/documents/${id}`, { method: "PATCH", body: JSON.stringify({ tags }) }),
+};
+
+export const agent = {
+  status: () => json<AgentStatus>("/api/agent/status"),
+  configure: (enabled: boolean, enabled_tools: string[]) =>
+    json<unknown>("/api/admin/agent", { method: "PUT", body: JSON.stringify({ enabled, enabled_tools }) }),
+  runTool: (name: string, args: Record<string, unknown>) =>
+    json<{ summary: string; data: Record<string, unknown>; pending_action_id: string | null }>(
+      `/api/agent/tools/${name}`,
+      { method: "POST", body: JSON.stringify(args) },
+    ),
+  run: (task: string, signal: AbortSignal) => sse<AgentEvent>("/api/agent/run", { task }, signal),
+  calls: () => json<ToolCallRow[]>("/api/agent/calls"),
+  actions: () => json<PendingAction[]>("/api/agent/actions"),
+  decide: (id: string, approve: boolean) =>
+    json<{ status: string; result: { executed: boolean; reason?: string } | null }>(
+      `/api/agent/actions/${id}/${approve ? "approve" : "reject"}`,
+      { method: "POST" },
+    ),
+  reports: () => json<{ id: string; title: string; created_at: string }[]>("/api/reports"),
+  report: (id: string) =>
+    json<{ id: string; title: string; body_md: string; sources: { id: number; document: string; page: number | null }[] }>(
+      `/api/reports/${id}`,
+    ),
+};
+
 export const api = {
   health: () => json<{ llm_mode: "live" | "extractive" | "fake" }>("/api/health"),
   personas: () => json<Persona[]>("/api/dev/users"),

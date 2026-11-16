@@ -24,3 +24,11 @@
 - PDF highlight boxes can sit slightly off the text for some fonts; text is matched by words, not exact geometry.
 - Offline extractive mode quotes sentences and can pick a weaker passage than a real model would; use an API key for real answers.
 - DB tests now FAIL (not skip) when Postgres is down; set ALLOW_DB_SKIP=1 to skip on purpose.
+
+## Phase 7 review notes
+- Agent planning (the model choosing tools) is verified only with a scripted FakeLLM. No live model has driven it; expect prompt tuning once a key is available.
+- Offline mode: summarize/compare/report degrade to extractive or side-by-side output and extract_structured is unavailable. The UI and API say so.
+- `extract_structured` verification is a literal text match, so a correctly extracted value written in a different format (for example a reformatted date) is shown as "not found in text".
+- The only external effect is a notification POST to ONE configured https webhook (AGENT_WEBHOOK_URL); approved actions are recorded as not delivered when none is configured. Never exercised against a live endpoint.
+- Library, Agent and Ask UIs were checked by hand in the browser pane (upload, failure display, tool run); no automated frontend tests yet.
+- Managing knowledge is admin-only; per-collection/document sharing UI is Phase 8.
