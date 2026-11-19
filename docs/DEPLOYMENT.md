@@ -25,27 +25,18 @@ Three free pieces, none of which needs a paid instance. Free-tier terms change: 
 
 The root `Dockerfile` builds **one image**: the API serves the built frontend, so there is no CORS or cross-site cookie problem. Set `DEMO_READONLY=true` for a public demo (it blocks uploads, sharing, members, settings and password changes, and shows a "Public demo · read-only" pill) because the demo password is public.
 
-### 1. Database (Supabase)
+### 1. Database (Supabase): DONE and verified
 
-1. Create a project and note the database password.
-2. Use the **Session pooler** connection string (Project → Connect). The direct host is IPv6-only on the free tier and many hosts cannot reach it. Keep the session pooler on port 5432; Atlas uses transaction-local settings, but the transaction pooler (port 6543) is not tested here.
-3. In the SQL editor run (replace the password; choose a real one):
-   ```sql
-   create extension if not exists vector;
-   create extension if not exists pg_trgm;
-   create extension if not exists pgcrypto;
-   create role atlas_app login password '<strong password>' nosuperuser nocreatedb nocreaterole;
-   grant connect on database postgres to atlas_app;
-   ```
-   Check your database name (it is usually `postgres`). On a pooler the login role may be written `atlas_app.<project-ref>`; use whatever your connection string needs.
-4. Migrations run automatically when the container starts (as the owner role). Migration 0003 grants `atlas_app` its table rights and turns on row-level security.
+Already set up on the free project for `ar6417402@gmail.com`: extensions, the two roles, migrations at revision 0003, and the synthetic demo organization seeded. `deploy/supabase/setup.sql` is the exact script, in case you need to repeat it on another project. The connection strings are in the git-ignored `.env` as `SUPABASE_OWNER_URL` and `SUPABASE_APP_URL` (session pooler, port 5432).
+
+Verified against it (running the real backend and frontend build against Supabase): migrations apply; 15 row-level-security policies; the restricted role sees no rows without an organization context and cannot write without one; vector search works; Supabase's `anon`/`authenticated` Data API roles have no access to the tables; sign-in, live answers, permissions (employee cannot read the contracts), the read-only guard and the agent all work; System health shows row-level security **enforced**.
 
 ### 2. App (Hugging Face Space)
 
 1. Create a new Space, SDK **Docker**, visibility as you like.
 2. In the Space's Settings → Variables and secrets, add as **secrets**:
-   - `DATABASE_URL` = `postgresql+psycopg://postgres.<ref>:<password>@<pooler-host>:5432/postgres` (owner; migrations and the worker)
-   - `APP_DATABASE_URL` = the same host with the `atlas_app` user (the API; row-level security applies)
+   - `DATABASE_URL` = the value of `SUPABASE_OWNER_URL` in your `.env` (owner role `atlas_owner`; migrations, worker, seed)
+   - `APP_DATABASE_URL` = the value of `SUPABASE_APP_URL` in your `.env` (role `atlas_app`; the API, row-level security applies)
    - `GROQ_API_KEY` and/or `GOOGLE_API_KEY`
    and as **variables**: `DEMO_READONLY=true`, `SEED_DEMO=true`, `SEED_RESET=true`, `SEED_ENABLE_AGENT=true`, `CORS_ORIGINS=https://<your-space>.hf.space`, `APP_ENV=production`.
 3. Push the code. A Space is its own git repo whose root `README.md` carries the Space settings, so use a throwaway clone:
@@ -60,7 +51,7 @@ The root `Dockerfile` builds **one image**: the API serves the built frontend, s
 
 ### Unverified (read before you rely on it)
 
-- **Verified locally:** the root `Dockerfile` builds, and the image was run exactly as a Space would run it (production mode, restricted database role, `DEMO_READONLY`, `SEED_RESET`, keys from `.env`; no `.env` inside the image). Checked: the app and client-side routes are served, the page CSP lets the app, PDF preview and fonts work in real Chrome with no violations, the API keeps the strict CSP, uploads/settings/password changes return 403, live answers and agent tools work, and path traversal returns no files. **Not verified:** the Hugging Face and Supabase side itself (the Space build on their infrastructure, the Supabase pooler connection, Space proxy behavior). Those need your accounts.
+- **Verified locally:** the root `Dockerfile` builds, and the image was run exactly as a Space would run it (production mode, restricted database role, `DEMO_READONLY`, `SEED_RESET`, keys from `.env`; no `.env` inside the image). Checked: the app and client-side routes are served, the page CSP lets the app, PDF preview and fonts work in real Chrome with no violations, the API keeps the strict CSP, uploads/settings/password changes return 403, live answers and agent tools work, and path traversal returns no files. **Not verified:** the Hugging Face side (the Space build on their infrastructure and its proxy behavior). The Supabase side is verified (see step 1).
 - **Files do not persist.** A Space's disk is wiped on restart or sleep. That is why the Space variables include `SEED_RESET=true`: on every start the synthetic demo organization is deleted and rebuilt (documents re-ingested, files recreated), so rows and files always match. The cost is that conversations, feedback and analytics from earlier visits disappear on each restart, and a rebuild adds roughly a minute of start-up. Only use `SEED_RESET` on a database that holds nothing but the demo. A real deployment needs durable object storage, which is **not implemented**.
 - Free Spaces sleep when idle and cold-start slowly; free Supabase projects pause after inactivity. Check current limits.
 - Streaming answers use server-sent events; check they are not buffered by the Space's proxy.
