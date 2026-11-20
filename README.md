@@ -33,7 +33,7 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 | Answers written by a language model (Groq / Gemini) | **Verified live** with both providers, including streaming and automatic fallback. Needs your API key (`.env`). Automated tests use a scripted model, not the live API |
 | Agent planning (the model choosing tools) | **Verified live** (search, extract, report, compare, and an approval-gated notification). Needs your API key |
 | Delivering approved notifications | **Needs `AGENT_WEBHOOK_URL`.** Without it approvals are recorded as "not delivered" |
-| Hosted deployment | **Not deployed.** A free path (Supabase + one Hugging Face Space container, read-only public-demo mode) is configured and documented in [DEPLOYMENT](docs/DEPLOYMENT.md), and the image has been **built and run locally** (the Hugging Face / Supabase side is unverified); a paid Render blueprint is also included, untested. Needs your accounts |
+| Hosted deployment | **Live** (free, read-only demo): https://atlas-knowledge-assistant.vercel.app on Vercel + Supabase; see [DEPLOYMENT](docs/DEPLOYMENT.md) for what differs (hosted embeddings, bundled demo files, no uploads) |
 | Local Docker stack | **Verified** |
 | Object storage (S3-compatible) | **Not implemented**; local disk only |
 | OCR for scanned PDFs, `.pptx` / `.xlsx`, SSO, SharePoint/Drive connectors | Out of scope; scanned PDFs are rejected with a clear error |
@@ -44,11 +44,15 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 - With a live model, 17 of 17 questions that the documents answer were answered correctly (my own reading) and 8 of 8 unrelated questions were declined; small synthetic set, results vary run to run ([answers](backend/eval/results/answers.json)). The model sometimes adds small embellishments beyond the source, so check the citation before acting.
 - A malicious or simply wrong *document* is still treated as a source. Instructions hidden in documents were not obeyed in testing, but the app cannot know a document is false; only administrators can upload.
 - The keyless offline mode only **quotes** and can miss answers (an example is in [EXAMPLE_CONVERSATIONS](docs/EXAMPLE_CONVERSATIONS.md)). It is a fallback, not the intended experience.
-- Retrieval on a small synthetic benchmark: recall@1 = 0.76, recall@3 = 1.00 (17 questions); the relevance gate abstained on 6 of 8 unrelated questions and relied on the model's own "not found" for the rest. Small sample, small embedding model. See `backend/eval/results/retrieval.json`.
+- Retrieval on a small synthetic benchmark (17 questions): the local model scores recall@1 = 0.76, and Google's hosted embeddings used by the live demo score 0.94 (recall@3 = 1.00 for both). The relevance gate declines about 6 of 8 unrelated questions up front and relies on the model's own "not found" for the rest. Small sample. See `backend/eval/results/`.
 - "Private" is not claimed: when a hosted AI model is configured, questions and retrieved passages are sent to that provider. Encryption at rest depends on your host, not on this app.
 - Rate limits are per process. See [DEPLOYMENT](docs/DEPLOYMENT.md) for the open risks and [FOLLOW_UPS](docs/FOLLOW_UPS.md) for review notes from every phase.
 
-## Run it
+## Try it
+
+**Live demo:** https://atlas-knowledge-assistant.vercel.app (read-only). Sign in as `ben@northwind.example`, `chloe@northwind.example` or `amira@northwind.example`, password `demo-password`. It uses free AI quotas, so it may occasionally be slow or unavailable.
+
+## Run it locally
 
 Needs Docker Desktop. Everything below is verified.
 

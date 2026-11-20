@@ -13,49 +13,46 @@ Built and smoke-tested earlier (health, login through nginx, restricted-role dat
 
 Keep Docker Desktop running while you work: on this Windows machine it has repeatedly failed to restart after being closed (leftover socket files in `%LOCALAPPDATA%\Docker\run` that Windows would not delete). Quitting Docker Desktop fully and rebooting usually clears it.
 
-## Free hosting (no card, no paid plan)
+## LIVE: free hosting on Vercel + Supabase
 
-Three free pieces, none of which needs a paid instance. Free-tier terms change: confirm limits at signup.
+**Live demo: https://atlas-knowledge-assistant.vercel.app** (public, read-only, synthetic data). Demo accounts are listed on the login page; the password is `demo-password`.
 
-| Part | Host | Why |
-|---|---|---|
-| Database | Supabase (free project) | Postgres with pgvector |
-| App (API + worker + UI in one container) | Hugging Face Space, Docker SDK | Free CPU Space with enough RAM for the embedding model; no card |
-| (Optional) separate frontend | Vercel hobby | Not needed: the container already serves the UI |
+Hugging Face Docker Spaces turned out to require a paid plan, so the free path is **Vercel** (static frontend + one Python function) with **Supabase** (free Postgres + pgvector). No card and no GitHub were used. Free-tier terms change; check current limits.
 
-The root `Dockerfile` builds **one image**: the API serves the built frontend, so there is no CORS or cross-site cookie problem. Set `DEMO_READONLY=true` for a public demo (it blocks uploads, sharing, members, settings and password changes, and shows a "Public demo · read-only" pill) because the demo password is public.
+### What is different in the hosted demo (and why)
 
-### 1. Database (Supabase): DONE and verified
+A serverless function cannot run a background worker, a local embedding model, or keep files on disk. So the hosted demo:
 
-Already set up on the free project for `ar6417402@gmail.com`: extensions, the two roles, migrations at revision 0003, and the synthetic demo organization seeded. `deploy/supabase/setup.sql` is the exact script, in case you need to repeat it on another project. The connection strings are in the git-ignored `.env` as `SUPABASE_OWNER_URL` and `SUPABASE_APP_URL` (session pooler, port 5432).
+- is **read-only** (`DEMO_READONLY`): uploads, sharing, members, settings and password changes return 403;
+- embeds text with **Google's hosted embeddings** (`gemini-embedding-001`, 384 dimensions) instead of the local ONNX model. On the synthetic benchmark this retrieved better (recall@1 0.94 vs 0.76), see `backend/eval/results/retrieval_gemini.json`;
+- ships the seeded demo documents **inside the deployment** (`demo_storage/`, about 65 KB) so previews work;
+- opens a database connection per request (`DB_NULL_POOL`) through Supabase's session pooler;
+- gets only the **restricted** database role (`APP_DATABASE_URL`) and the AI keys. The database owner credentials never go to Vercel.
 
-Verified against it (running the real backend and frontend build against Supabase): migrations apply; 15 row-level-security policies; the restricted role sees no rows without an organization context and cannot write without one; vector search works; Supabase's `anon`/`authenticated` Data API roles have no access to the tables; sign-in, live answers, permissions (employee cannot read the contracts), the read-only guard and the agent all work; System health shows row-level security **enforced**.
+### Verified on the live site
+Sign-in, a cited live answer in about 3 seconds, progressive streaming through Vercel, the PDF preview with highlights from bundled storage, per-user visibility (Chloe 6 documents, Ben 4, Amira 7), Ben getting "not found" for contracts, the agent, analytics, admin health with row-level security **enforced**, and the read-only guard. No console errors in Chrome.
 
-### 2. App (Hugging Face Space)
+### Redeploy after a change
+```bash
+python scripts/build_vercel_bundle.py      # builds the frontend and assembles .vercel-stage/
+cd .vercel-stage && vercel deploy --prod
+```
+`.vercel-stage/` is git-ignored. To rebuild the demo data: seed with `EMBEDDER=gemini` and `STORAGE_PATH=.vercel-stage/demo_storage` against the Supabase **owner** URL (see `deploy/supabase/setup.sql` for the database setup), then rebuild and redeploy so the bundled files match the database.
 
-1. Create a new Space, SDK **Docker**, visibility as you like.
-2. In the Space's Settings → Variables and secrets, add as **secrets**:
-   - `DATABASE_URL` = the value of `SUPABASE_OWNER_URL` in your `.env` (owner role `atlas_owner`; migrations, worker, seed)
-   - `APP_DATABASE_URL` = the value of `SUPABASE_APP_URL` in your `.env` (role `atlas_app`; the API, row-level security applies)
-   - `GROQ_API_KEY` and/or `GOOGLE_API_KEY`
-   and as **variables**: `DEMO_READONLY=true`, `SEED_DEMO=true`, `SEED_RESET=true`, `SEED_ENABLE_AGENT=true`, `CORS_ORIGINS=https://<your-space>.hf.space`, `APP_ENV=production`.
-3. Push the code. A Space is its own git repo whose root `README.md` carries the Space settings, so use a throwaway clone:
-   ```bash
-   git clone <your repo url> atlas-space && cd atlas-space
-   cp deploy/huggingface/SPACE_README.md README.md
-   git add -A && git commit -m "Space config"
-   git remote add space https://huggingface.co/spaces/<you>/<space-name>
-   git push space HEAD:main
-   ```
-4. Watch the build log. First start downloads the embedding model and seeds the synthetic workspace (a minute or two). Then open the Space URL and check `/api/health` shows `"llm_mode":"live"` and `"demo_readonly":true`.
+### Supabase setup (done)
+`deploy/supabase/setup.sql` is the exact script: `vector`/`pg_trgm` in the `public` schema, roles `atlas_owner` (migrations) and `atlas_app` (the API), then `alembic upgrade head` as the owner. Connection strings use the **session pooler**.
 
-### Unverified (read before you rely on it)
+### Limits to know
+- **It spends your free AI quotas.** Anyone can use the public demo, which calls Groq and Gemini with your keys. Per-user rate limits and a 200-questions-per-day organization cap are on, but a free key can still run out. Rotate the keys or take the project down if needed.
+- Visitors cannot upload (read-only), so durable file storage is still **not implemented**; a real deployment needs it.
+- Rate limits are per function instance.
+- Free Supabase projects pause after inactivity; Vercel and Supabase free-tier terms may change.
+- The shared demo accounts are public by design. Nothing sensitive may ever be put in this deployment.
 
-- **Verified locally:** the root `Dockerfile` builds, and the image was run exactly as a Space would run it (production mode, restricted database role, `DEMO_READONLY`, `SEED_RESET`, keys from `.env`; no `.env` inside the image). Checked: the app and client-side routes are served, the page CSP lets the app, PDF preview and fonts work in real Chrome with no violations, the API keeps the strict CSP, uploads/settings/password changes return 403, live answers and agent tools work, and path traversal returns no files. **Not verified:** the Hugging Face side (the Space build on their infrastructure and its proxy behavior). The Supabase side is verified (see step 1).
-- **Files do not persist.** A Space's disk is wiped on restart or sleep. That is why the Space variables include `SEED_RESET=true`: on every start the synthetic demo organization is deleted and rebuilt (documents re-ingested, files recreated), so rows and files always match. The cost is that conversations, feedback and analytics from earlier visits disappear on each restart, and a rebuild adds roughly a minute of start-up. Only use `SEED_RESET` on a database that holds nothing but the demo. A real deployment needs durable object storage, which is **not implemented**.
-- Free Spaces sleep when idle and cold-start slowly; free Supabase projects pause after inactivity. Check current limits.
-- Streaming answers use server-sent events; check they are not buffered by the Space's proxy.
-- Rate limits are per process, and the client address is not taken from `X-Forwarded-For`.
+## Other hosting options (not used, untested here)
+
+- **Single container:** the root `Dockerfile` builds one image (API + UI) and was run locally. Hugging Face Docker Spaces now need a paid plan, so it is only useful where you already have Docker hosting.
+- **Paid Render blueprint** (`render.yaml`) was never run.
 
 ### Paid alternative
 
