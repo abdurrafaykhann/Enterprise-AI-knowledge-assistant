@@ -1,0 +1,88 @@
+{
+  "tag": "gemini",
+  "questions": 17,
+  "recall_at_1": 0.9411764705882353,
+  "recall_at_3": 1.0,
+  "recall_at_6": 1.0,
+  "mrr": 0.971,
+  "failures": [],
+  "in_corpus_best_similarity": [
+    0.642,
+    0.657,
+    0.663,
+    0.67,
+    0.672,
+    0.676,
+    0.683,
+    0.694,
+    0.695,
+    0.7,
+    0.701,
+    0.708,
+    0.712,
+    0.734,
+    0.739,
+    0.749,
+    0.765
+  ],
+  "out_of_corpus_best_similarity": [
+    0.54,
+    0.556,
+    0.567,
+    0.567,
+    0.574,
+    0.587,
+    0.615,
+    0.642
+  ],
+  "gate_sweep": {
+    "0.3": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "0/8"
+    },
+    "0.35": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "0/8"
+    },
+    "0.4": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "0/8"
+    },
+    "0.45": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "0/8"
+    },
+    "0.5": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "0/8"
+    },
+    "0.55": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "1/8"
+    },
+    "0.6": {
+      "in_corpus_passed": "17/17",
+      "out_of_corpus_abstained": "6/8"
+    },
+    "0.65": {
+      "in_corpus_passed": "16/17",
+      "out_of_corpus_abstained": "8/8"
+    },
+    "0.7": {
+      "in_corpus_passed": "7/17",
+      "out_of_corpus_abstained": "8/8"
+    },
+    "0.75": {
+      "in_corpus_passed": "2/17",
+      "out_of_corpus_abstained": "8/8"
+    },
+    "0.8": {
+      "in_corpus_passed": "1/17",
+      "out_of_corpus_abstained": "8/8"
+    },
+    "0.85": {
+      "in_corpus_passed": "1/17",
+      "out_of_corpus_abstained": "8/8"
+    }
+  }
+}

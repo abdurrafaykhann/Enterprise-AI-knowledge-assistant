@@ -9,7 +9,7 @@
     "in_marked_unverified": 0,
     "in_wrongly_not_found": 0,
     "out_correctly_not_found": 8,
-    "median_seconds": 2.9,
+    "median_seconds": 9.1,
     "caveat": "Heuristics use word overlap; read the saved answers. Small synthetic set."
   },
   "rows": [
@@ -17,12 +17,12 @@
       "q": "How many vacation days do I get each year?",
       "kind": "in",
       "level": "supported",
-      "answer": "Full-time employees receive 24 working days of paid annual leave each calendar year[2].",
+      "answer": "Full‑time employees receive **24 working days of paid annual leave each calendar year**[1].",
       "cited": [
         "leave_policy.pdf"
       ],
       "expected_doc": "leave_policy.md",
-      "secs": 3.7,
+      "secs": 10.7,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -31,12 +31,12 @@
       "q": "Can I roll over holiday days to next year?",
       "kind": "in",
       "level": "supported",
-      "answer": "Yes. Full‑time employees may carry over up to 5 unused annual leave days into the next year, but those carried‑over days must be used by 31 March or they expire[2].",
+      "answer": "Yes. Full‑time employees may carry over up to 5 unused annual leave days into the next year, but those carried‑over days must be used by 31 March [2].",
       "cited": [
         "leave_policy.pdf"
       ],
       "expected_doc": "leave_policy.md",
-      "secs": 3.0,
+      "secs": 8.5,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -50,7 +50,7 @@
         "leave_policy.pdf"
       ],
       "expected_doc": "leave_policy.md",
-      "secs": 3.0,
+      "secs": 8.9,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -59,12 +59,12 @@
       "q": "How long is maternity or paternity time off?",
       "kind": "in",
       "level": "supported",
-      "answer": "Primary caregivers are entitled to 16 weeks of fully paid parental leave, while secondary caregivers receive 4 weeks of fully paid parental leave[1].",
+      "answer": "Primary caregivers are entitled to 16 weeks of fully paid parental leave, while secondary caregivers receive 4 weeks of fully paid leave. [1]",
       "cited": [
         "leave_policy.pdf"
       ],
       "expected_doc": "leave_policy.md",
-      "secs": 3.1,
+      "secs": 8.7,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -73,12 +73,12 @@
       "q": "How far ahead must I ask for a long holiday?",
       "kind": "in",
       "level": "supported",
-      "answer": "You must submit a leave request through the HR portal at least 2 weeks before the start of any absence longer than 5 days. [2]",
+      "answer": "You must submit a leave request through the HR portal at least 2 weeks before the start of a long holiday (i.e., for absences longer than 5 days)[1][2]",
       "cited": [
         "leave_policy.pdf"
       ],
       "expected_doc": "leave_policy.md",
-      "secs": 3.4,
+      "secs": 9.4,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -87,12 +87,12 @@
       "q": "How many days a week can I work from home?",
       "kind": "in",
       "level": "supported",
-      "answer": "Eligible employees may work from home up to 3 days per week [6].",
+      "answer": "Eligible employees may work from home up to 3 days per week[4].",
       "cited": [
         "remote_work_policy.pdf"
       ],
       "expected_doc": "remote_work_policy.md",
-      "secs": 2.9,
+      "secs": 10.8,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -101,12 +101,12 @@
       "q": "Does the company pay for my home desk setup?",
       "kind": "in",
       "level": "supported",
-      "answer": "Yes. The company provides a one‑time home‑office allowance of $400 for eligible remote‑work employees[6].",
+      "answer": "Yes. The company provides a one‑time home‑office allowance of $400 to help cover your home desk setup[4].",
       "cited": [
         "remote_work_policy.pdf"
       ],
       "expected_doc": "remote_work_policy.md",
-      "secs": 2.9,
+      "secs": 9.4,
       "doc_cited": true,
       "fact_present": false,
       "invalid_citations": []
@@ -115,12 +115,12 @@
       "q": "Can I work from another country?",
       "kind": "in",
       "level": "supported",
-      "answer": "Yes—you may work from another country, but if you will be abroad for more than 10 days in a year you must obtain written approval from HR because of tax and insurance implications[6].",
+      "answer": "Yes—you may work from another country, but if you will be abroad for more than 10 days in a year you must obtain written approval from HR due to tax and insurance implications[5].",
       "cited": [
         "remote_work_policy.pdf"
       ],
       "expected_doc": "remote_work_policy.md",
-      "secs": 3.8,
+      "secs": 9.4,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -129,12 +129,12 @@
       "q": "Who has to approve a 700 dollar purchase?",
       "kind": "in",
       "level": "supported",
-      "answer": "A purchase of $700 requires approval from the department head [3].",
+      "answer": "A purchase of $700 must be approved by the department head[3].",
       "cited": [
         "expense_policy.pdf"
       ],
       "expected_doc": "expense_policy.md",
-      "secs": 3.0,
+      "secs": 8.5,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -143,12 +143,12 @@
       "q": "What is the food budget on business trips?",
       "kind": "in",
       "level": "supported",
-      "answer": "The daily meal allowance for business travel is 60 dollars per day[5].",
+      "answer": "The daily meal allowance for travel is $60 per day. [2]",
       "cited": [
         "expense_policy.pdf"
       ],
       "expected_doc": "expense_policy.md",
-      "secs": 3.0,
+      "secs": 8.6,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -157,12 +157,12 @@
       "q": "How soon must I file my reimbursement request?",
       "kind": "in",
       "level": "supported",
-      "answer": "You must submit expense reimbursement claims within 30 days of the expense, providing itemised receipts. [5]",
+      "answer": "Expense claims must be submitted within 30 days of the expense, accompanied by itemised receipts. [3]",
       "cited": [
         "expense_policy.pdf"
       ],
       "expected_doc": "expense_policy.md",
-      "secs": 2.8,
+      "secs": 8.5,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -171,12 +171,12 @@
       "q": "How long does my login secret need to be?",
       "kind": "in",
       "level": "supported",
-      "answer": "Passwords must be at least 14 characters long[4].",
+      "answer": "Passwords must be at least 14 characters long[5].",
       "cited": [
         "security_policy.docx"
       ],
       "expected_doc": "security_policy.md",
-      "secs": 2.9,
+      "secs": 10.1,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -185,12 +185,12 @@
       "q": "What should I do if my work laptop gets stolen?",
       "kind": "in",
       "level": "supported",
-      "answer": "If a company laptop is lost or stolen, you must report it to the security team within 2 hours. [4]",
+      "answer": "If a company laptop is lost or stolen, you must report it to the security team within 2 hours. [5]",
       "cited": [
         "security_policy.docx"
       ],
       "expected_doc": "security_policy.md",
-      "secs": 2.8,
+      "secs": 9.6,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -199,12 +199,12 @@
       "q": "Where do I send a suspicious email?",
       "kind": "in",
       "level": "supported",
-      "answer": "You should forward suspicious emails to security@northwind.example immediately[4].",
+      "answer": "You should forward suspicious emails to security@northwind.example immediately [5].",
       "cited": [
         "security_policy.docx"
       ],
       "expected_doc": "security_policy.md",
-      "secs": 2.9,
+      "secs": 9.5,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -213,12 +213,12 @@
       "q": "What is the cap on what Harbor Parts can owe us per year in the original contract?",
       "kind": "in",
       "level": "supported",
-      "answer": "Harbor Parts’ total liability under the original agreement is capped at **$500,000 per year**[1].",
+      "answer": "Harbor Parts’ total liability under the original 2024 agreement is capped at **$500,000 per year**[3].",
       "cited": [
         "supplier_contract_2024.pdf"
       ],
       "expected_doc": "supplier_contract_2024.md",
-      "secs": 3.5,
+      "secs": 8.1,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -227,12 +227,12 @@
       "q": "How many days do we have to pay Harbor Parts invoices after the 2025 amendment?",
       "kind": "in",
       "level": "supported",
-      "answer": "Invoices must be paid within 30 days of receipt under the 2025 amendment [4].",
+      "answer": "Invoices must be paid within 30 days of receipt under the 2025 amendment. [1]",
       "cited": [
         "supplier_contract_2025.pdf"
       ],
       "expected_doc": "supplier_contract_2025.md",
-      "secs": 2.9,
+      "secs": 9.1,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -240,14 +240,14 @@
     {
       "q": "How much notice is needed to stop the supplier agreement renewing?",
       "kind": "in",
-      "level": "supported",
-      "answer": "The original Harbor Parts Ltd agreement renews automatically unless either party provides **90 days written notice** to prevent renewal[1]. \n\nThe 2025 amendment eliminates automatic renewal altogether, so the agreement will only continue if the parties sign a new written agreement; no notice period is required to stop renewal under the amended terms[4].",
+      "level": "partial",
+      "answer": "The 2024 Supplier Agreement states that either party must give **90 days written notice** to prevent the automatic 12‑month renewal [4]. \n\nThe 2025 amendment removes the automatic renewal provision entirely, so renewal now requires a **written agreement** rather than a notice period [1].",
       "cited": [
         "supplier_contract_2024.pdf",
         "supplier_contract_2025.pdf"
       ],
       "expected_doc": "supplier_contract_2024.md",
-      "secs": 3.5,
+      "secs": 9.4,
       "doc_cited": true,
       "fact_present": true,
       "invalid_citations": []
@@ -257,56 +257,56 @@
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.2
+      "secs": 10.0
     },
     {
       "q": "How do I configure a Kubernetes ingress controller?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.2
+      "secs": 8.9
     },
     {
       "q": "What is the company's revenue forecast for next quarter?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.2
+      "secs": 8.8
     },
     {
       "q": "Who won the football world cup in 2018?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.1
+      "secs": 8.7
     },
     {
       "q": "What is the recipe for chocolate brownies?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.1
+      "secs": 8.3
     },
     {
       "q": "What are the stock option vesting rules?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.9
+      "secs": 9.2
     },
     {
       "q": "How do I reset my cafeteria loyalty card?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.2
+      "secs": 10.0
     },
     {
       "q": "What is the dress code for client meetings?",
       "kind": "out",
       "level": "not_found",
       "answer": "I couldn't find this in the documents you have access to, so I can't answer it reliably. Try rephrasing the question, or check whether the relevant document has been uploaded.",
-      "secs": 2.7
+      "secs": 8.7
     }
   ]
 }

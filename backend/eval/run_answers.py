@@ -32,7 +32,7 @@ def fact_present(expected: str, answer: str) -> bool:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8010")
+    ap.add_argument("--base", default="http://localhost:7861")
     ap.add_argument("--email", default="amira@northwind.example")  # admin: can read the whole corpus
     ap.add_argument("--pause", type=float, default=2.5)
     args = ap.parse_args()
@@ -44,11 +44,12 @@ def main() -> None:
         json.dumps({"email": args.email, "password": "demo-password"}).encode(),
         {"Content-Type": "application/json"}))
     csrf = json.load(login)["csrf_token"]
+    cookie = login.headers["Set-Cookie"].split(";")[0]  # production cookies are Secure: send by hand
 
     def ask(q: str) -> dict:
         req = urllib.request.Request(
             args.base + "/api/chat", json.dumps({"question": q, "stream": False}).encode(),
-            {"Content-Type": "application/json", "X-CSRF-Token": csrf})
+            {"Content-Type": "application/json", "X-CSRF-Token": csrf, "Cookie": cookie})
         started = time.time()
         try:
             data = json.load(opener.open(req, timeout=120))

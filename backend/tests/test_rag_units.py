@@ -244,3 +244,68 @@ def test_unverified_note_is_found_even_when_the_model_bolds_it():
     p = prompts.parse_answer(raw, 2)
     assert p.unverified_note == "The sources disagree." and "UNVERIFIED" not in p.text
     assert prompts.support_level(p) == "partial"
+
+
+# ---- hosted Gemini embedder (mocked HTTP) ---------------------------------------------------------
+
+
+def test_gemini_embedder_normalises_uses_task_types_and_batches():
+    import math
+
+    from app.ai.embedder import GeminiEmbedder
+
+    seen = []
+
+    def handler(req: httpx.Request):
+        body = json.loads(req.content)
+        seen.append((req.url.path.rsplit(":", 1)[-1], req.headers["x-goog-api-key"], body))
+        if "requests" in body:
+            return httpx.Response(
+                200, json={"embeddings": [{"values": [3.0, 4.0, 0.0]} for _ in body["requests"]]}
+            )
+        return httpx.Response(200, json={"embedding": {"values": [0.0, 6.0, 8.0]}})
+
+    e = GeminiEmbedder(
+        "secret-key", "models/gemini-embedding-001", 3, transport=httpx.MockTransport(handler)
+    )
+    assert e.model_name == "gemini-embedding-001"
+    docs = e.embed_documents(["a", "b"])
+    assert docs == [[0.6, 0.8, 0.0], [0.6, 0.8, 0.0]]
+    q = e.embed_query("hello")
+    assert math.isclose(sum(x * x for x in q), 1.0) and q == [0.0, 0.6, 0.8]
+    assert (
+        seen[0][0] == "batchEmbedContents"
+        and seen[0][2]["requests"][0]["taskType"] == "RETRIEVAL_DOCUMENT"
+    )
+    assert seen[1][0] == "embedContent" and seen[1][2]["taskType"] == "RETRIEVAL_QUERY"
+    assert seen[1][2]["outputDimensionality"] == 3 and seen[1][1] == "secret-key"
+    assert "secret-key" not in json.dumps([s[2] for s in seen])
+
+
+def test_gemini_embedder_retries_then_reports_without_leaking_the_key(monkeypatch):
+    from app.ai import embedder as mod
+
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    n = {"i": 0}
+
+    def flaky(req: httpx.Request):
+        n["i"] += 1
+        if n["i"] < 3:
+            return httpx.Response(429, json={"error": "slow down secret-key"})
+        return httpx.Response(200, json={"embedding": {"values": [1.0, 0.0]}})
+
+    e = mod.GeminiEmbedder(
+        "secret-key", "gemini-embedding-001", 2, transport=httpx.MockTransport(flaky)
+    )
+    assert e.embed_query("x") == [1.0, 0.0] and n["i"] == 3
+    down = mod.GeminiEmbedder(
+        "secret-key",
+        "m",
+        2,
+        transport=httpx.MockTransport(lambda r: httpx.Response(403, json={"e": "secret-key"})),
+    )
+    with pytest.raises(mod.EmbeddingError) as exc:
+        down.embed_query("x")
+    assert "secret-key" not in str(exc.value) and "403" in str(exc.value)
+    with pytest.raises(ValueError):
+        mod.GeminiEmbedder("", "m", 2)

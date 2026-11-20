@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
     login_rate_per_min: int = 10  # per client IP, on top of the per-account lockout
     login_window_minutes: int = 15
     cors_origins: str = "http://localhost:5180"  # comma separated allow-list
+    db_null_pool: bool = False  # serverless: open a connection per request, never hold a pool
     app_database_url: str = ""  # least-privilege role for the API (row-level security applies)
     embedded_worker: bool = False  # run the ingestion worker inside the API process (dev/demo)
     groq_model: str = "openai/gpt-oss-120b"
@@ -41,14 +43,21 @@ class Settings(BaseSettings):
     # retrieval
     retrieval_top_k: int = 6
     retrieval_candidates: int = 30
-    min_similarity: float = (
-        0.55  # gate; calibrated on eval/results/retrieval.json (bge-small, synthetic corpus)
-    )
+    # Gate: best cosine similarity below this (and no keyword hit) -> abstain without calling the model.
+    # Unset = a per-embedding-model default calibrated on eval/results/retrieval*.json (see validator).
+    min_similarity: float | None = None
     context_char_budget: int = 12000
     exclude_flagged_chunks: bool = True
     default_daily_question_limit: int = 200
     agent_webhook_url: str = ""  # the ONLY destination approved agent notifications may use
     agent_daily_run_limit: int = 50
+
+    @model_validator(mode="after")
+    def _default_gate(self):
+        if self.min_similarity is None:
+            # calibrated on the synthetic benchmark: bge-small 0.55, gemini-embedding-001 0.60
+            self.min_similarity = {"gemini": 0.60, "fastembed": 0.55}.get(self.embedder, 0.15)
+        return self
 
 
 @lru_cache

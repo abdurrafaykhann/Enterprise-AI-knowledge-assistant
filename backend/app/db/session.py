@@ -11,6 +11,7 @@ import uuid
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -20,7 +21,10 @@ _factories: dict[str, sessionmaker] = {}
 
 def _make(url: str):
     if url not in _engines:
-        _engines[url] = create_engine(url, pool_pre_ping=True)
+        if get_settings().db_null_pool:
+            _engines[url] = create_engine(url, poolclass=NullPool)
+        else:
+            _engines[url] = create_engine(url, pool_pre_ping=True)
         _factories[url] = sessionmaker(_engines[url], expire_on_commit=False)
     return _factories[url]
 
