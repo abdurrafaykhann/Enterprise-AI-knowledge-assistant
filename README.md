@@ -28,7 +28,7 @@ More: [library](docs/screenshots/05-library.png) · [not found](docs/screenshots
 
 | Area | Status |
 |---|---|
-| Everything above | **Implemented and tested** (193 backend tests, 9 browser end-to-end tests) |
+| Everything above | **Implemented and tested** (195 backend tests, 9 browser end-to-end tests) |
 | Runs with **no credentials** | Yes. Without an AI key it uses an *offline extractive* mode that quotes passages (see limits) |
 | Answers written by a language model (Groq / Gemini) | **Verified live** with both providers, including streaming and automatic fallback. Needs your API key (`.env`). Automated tests use a scripted model, not the live API |
 | Agent planning (the model choosing tools) | **Verified live** (search, extract, report, compare, and an approval-gated notification). Needs your API key |
