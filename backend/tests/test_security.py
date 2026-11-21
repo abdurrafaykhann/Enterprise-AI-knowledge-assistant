@@ -62,6 +62,15 @@ def test_login_sets_httponly_samesite_cookie_and_returns_csrf(client, db, strict
     assert me.status_code == 200 and me.json()["user"]["email"] == user.email
 
 
+def test_session_probe_is_quiet_for_visitors_and_full_for_signed_in_users(client, db, strict):
+    _, user = make_login_org(db)
+    r = client.get("/api/auth/session")
+    assert r.status_code == 200 and r.json() == {"signed_in": False}
+    login(client, user)
+    r = client.get("/api/auth/session")
+    assert r.status_code == 200 and r.json()["user"]["email"] == user.email and r.json()["csrf_token"]
+
+
 def test_session_token_is_stored_only_as_a_hash(client, db, strict):
     _, user = make_login_org(db)
     login(client, user)

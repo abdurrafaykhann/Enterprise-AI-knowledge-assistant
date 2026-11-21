@@ -8,7 +8,7 @@ from app import auth
 from app.api.deps import get_actor
 from app.core.config import cookie_secure, get_settings
 from app.db.models import Organization, User
-from app.db.session import get_db
+from app.db.session import bind_org, get_db
 from app.ratelimit import client_ip, limiter
 from app.services.documents import Actor, audit
 
@@ -61,6 +61,16 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         path="/",
     )
     return _me(user, db.get(Organization, membership.org_id), membership.role.value, csrf)
+
+
+@router.get("/session")
+def session_probe(request: Request, db: Session = Depends(get_db)):
+    """Like /me, but answers 200 {"signed_in": false} for visitors, so the browser console stays clean."""
+    found = auth.authenticate(db, request.cookies.get(auth.COOKIE))
+    if found is None:
+        return {"signed_in": False}
+    bind_org(db, found.membership.org_id)
+    return _me(found.user, db.get(Organization, found.membership.org_id), found.membership.role.value, found.session.csrf_token)
 
 
 @router.get("/me")

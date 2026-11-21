@@ -33,9 +33,11 @@ export default function App() {
         const health = await api.health();
         setLlmMode(health.llm_mode);
         setDemo(!!health.demo_readonly);
-        const me = await auth.me();
-        setCsrf(me.csrf_token);
-        setPersona(toPersona(me));
+        const me = await auth.session();
+        if (me) {
+          setCsrf(me.csrf_token);
+          setPersona(toPersona(me));
+        }
       } catch {
         // not signed in
       }

@@ -240,6 +240,11 @@ export type Grant = { principal_type: "user" | "org"; principal_id: string; name
 
 export const auth = {
   me: () => json<Me>("/api/auth/me"),
+  /** Current session, or null for visitors (a 200, so no red error in the console). */
+  session: async () => {
+    const r = await json<Me | { signed_in: false }>("/api/auth/session");
+    return "user" in r ? r : null;
+  },
   login: (email: string, password: string) =>
     json<Me>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: () => json<void>("/api/auth/logout", { method: "POST" }),
