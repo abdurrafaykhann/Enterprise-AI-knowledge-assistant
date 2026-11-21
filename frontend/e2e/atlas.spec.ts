@@ -4,7 +4,7 @@ import { Browser, expect, Page, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 async function signIn(page: Page, person: RegExp) {
-  await page.goto("/");
+  await page.goto("/signin");
   await page.getByRole("button", { name: person }).click();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
@@ -25,8 +25,39 @@ async function ask(page: Page, question: string) {
 
 const lastAnswer = (page: Page) => page.locator(".turn.assistant").last();
 
+test("cinematic landing renders the 3D scene, its demos drive the page, and routes to sign-in", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/?q=low");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Know what your company knows/);
+  await expect(page.locator(".cs-canvas canvas")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".cs.is-live")).toBeVisible({ timeout: 30_000 }); // preloader finished
+  // citation chips light up their source
+  await page.locator("#ch-01").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Show source 6" }).click();
+  await expect(page.locator(".cs-src.on")).toContainText("supplier_contract_2024.pdf");
+  // switching person locks documents
+  await page.locator("#ch-02").scrollIntoViewIfNeeded();
+  await page.getByRole("tab", { name: /Ben/ }).click();
+  await expect(page.locator(".cs-vault li.locked")).toHaveCount(3);
+  await page.getByRole("tab", { name: /Amira/ }).click();
+  await expect(page.locator(".cs-vault li.locked")).toHaveCount(0);
+  // the agent waits at the gate for approval
+  await page.locator("#ch-04").scrollIntoViewIfNeeded();
+  await expect(page.locator(".cs-steps li.wait")).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Try the live demo" }).first().click();
+  await expect(page).toHaveURL(/\/signin$/);
+  expect(errors).toEqual([]);
+});
+
+test("the previous landing design is kept as a draft at /draft", async ({ page }) => {
+  await page.goto("/draft?scene=0");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Ask your company anything/);
+});
+
 test("sign-in rejects a wrong password and accepts the right one", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/signin");
   await page.getByLabel("Email").fill("ben@northwind.example");
   await page.getByLabel("Password").fill("definitely-wrong");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

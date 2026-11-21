@@ -3,7 +3,7 @@ import { expect, Page, test } from "@playwright/test";
 const OUT = "../docs/screenshots";
 
 async function signIn(page: Page, person: RegExp) {
-  await page.goto("/");
+  await page.goto("/signin");
   await page.getByRole("button", { name: person }).click();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
@@ -20,7 +20,7 @@ test.use({ viewport: { width: 1360, height: 860 } });
 test("capture light-mode screens", async ({ browser }) => {
   const ctx = await browser.newContext({ colorScheme: "light", viewport: { width: 1360, height: 860 } });
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto("/signin");
   await page.screenshot({ path: `${OUT}/01-sign-in.png` });
 
   await signIn(page, /Chloe Diaz/);
@@ -74,7 +74,7 @@ test("capture dark and mobile", async ({ browser }) => {
 
   const phone = await browser.newContext({ colorScheme: "light", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const m = await phone.newPage();
-  await m.goto("/");
+  await m.goto("/signin");
   await m.getByRole("button", { name: /Ben Carter/ }).click();
   await m.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(m.getByRole("heading", { name: "Command center" })).toBeVisible();

@@ -83,6 +83,10 @@ cd backend && uv run pytest -m slow            # real embedding model
 cd frontend && npm run e2e                     # real stack in Chrome (resets the scratch DB atlas_test)
 ```
 
+### Landing page
+
+`/` is a cinematic 3D landing page (React Three Fiber, GSAP, Lenis): the camera flies down a tunnel of floating documents while a GPU ink simulation follows your cursor. Four chapters (citations, per-person permissions, semantic search, agent approval) drive the 3D scene: hover a citation and its documents ignite, switch person and the restricted documents lock, approve the agent and the gate opens. The earlier, lighter design is kept at `/draft`. Sign-in lives at `/signin`. Reduced-motion and no-WebGL visitors get a plain, fully readable page; weak GPUs get fewer cards and no post-processing (`?q=low|mid|high`, `?scene=0`).
+
 ## Stack
 
 FastAPI · PostgreSQL + pgvector (HNSW, tsvector, row-level security) · SQLAlchemy/Alembic · local ONNX embeddings (bge-small via fastembed) · Groq/Gemini over plain HTTPS · React + TypeScript + Vite · Playwright · Docker. No LangChain, Redis or separate vector database, on purpose; see [ARCHITECTURE](docs/ARCHITECTURE.md) for why.

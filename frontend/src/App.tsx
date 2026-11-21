@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api, auth, Me, Persona, setCsrf } from "./api";
 import Admin from "./pages/Admin";
@@ -7,6 +7,9 @@ import Ask from "./pages/Ask";
 import Home from "./pages/Home";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
+
+const Landing = lazy(() => import("./landing/Landing"));
+const Cinema = lazy(() => import("./cinema/Cinema"));
 
 const toPersona = (me: Me): Persona => ({
   id: me.user.id,
@@ -43,12 +46,36 @@ export default function App() {
   if (!ready) return <div className="boot">Loading…</div>;
   if (!persona)
     return (
-      <Login
-        onSignedIn={(me) => {
-          setCsrf(me.csrf_token);
-          setPersona(toPersona(me));
-        }}
-      />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Suspense fallback={<div className="boot">Loading…</div>}>
+              <Cinema />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/draft"
+          element={
+            <Suspense fallback={<div className="boot">Loading…</div>}>
+              <Landing />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/signin"
+          element={
+            <Login
+              onSignedIn={(me) => {
+                setCsrf(me.csrf_token);
+                setPersona(toPersona(me));
+              }}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     );
   const session: Session = {
     persona,
