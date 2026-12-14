@@ -1,6 +1,6 @@
 # Atlas: an enterprise knowledge assistant
 
-Built by **Abdul Rafay Khan**, AI Engineer: [portfolio](https://abdul-rafay-khan-portfolio-plum.vercel.app) · [case study](https://abdul-rafay-khan-portfolio-plum.vercel.app/work/atlas-knowledge-assistant)
+Built by **Abdul Rafay Khan**, AI Engineer: [portfolio](https://abdul-rafay-khan-portfolio.khann-rafay04.workers.dev) · [case study](https://abdul-rafay-khan-portfolio.khann-rafay04.workers.dev/work/atlas-knowledge-assistant)
 
 Ask questions about your company's documents and get answers **with the source for every claim**. If the documents don't say, Atlas tells you so instead of guessing. What you can find depends on what you are allowed to read, and that is enforced inside the database query, not just in the UI.
 
